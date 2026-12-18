@@ -1,0 +1,8 @@
+.env
+data/
+__pycache__/
+*.log
+*.bak*
+*.pre_patch
+*.old
+.DS_Store

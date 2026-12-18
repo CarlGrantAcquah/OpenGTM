@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>OpenGTM — Autonomous B2B Lead & Outreach Engine</title>
+<style>
+  :root{
+    --bg:#09090b;--panel:#111115;--panel2:#18181f;--border:#272732;--text:#f4f4f6;--muted:#9898a8;
+    --accent:#7c5cff;--accent2:#5eead4;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  a{color:#a78bfa;text-decoration:none} a:hover{text-decoration:underline}
+  button{cursor:pointer;font:inherit;border:0;border-radius:10px;padding:10px 16px;font-weight:600;transition:.15s}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  input,textarea,select{width:100%;background:#0c0c10;border:1px solid var(--border);color:var(--text);border-radius:10px;padding:11px 13px;font:inherit;outline:none;transition:.15s}
+  input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,92,255,.18)}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),#5b8cff);color:#fff}
+  .btn-primary:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+  .btn-ghost{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
+  .btn-ghost:hover:not(:disabled){border-color:#3f3f52}
+  .btn-ok{background:linear-gradient(135deg,#16a34a,#22c55e);color:#04130a}
+  .hidden{display:none!important}
+
+  /* Auth */
+  #authView{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+    background:radial-gradient(900px 500px at 20% 10%,rgba(124,92,255,.22),transparent 60%),
+               radial-gradient(700px 450px at 85% 90%,rgba(94,234,212,.12),transparent 60%),var(--bg)}
+  .auth-card{width:100%;max-width:430px;background:rgba(17,17,21,.92);border:1px solid var(--border);border-radius:20px;padding:34px;backdrop-filter:blur(12px);box-shadow:0 24px 80px rgba(0,0,0,.55)}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.02em}
+  .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#09090b;font-weight:900}
+  .auth-sub{color:var(--muted);font-size:14px;margin:10px 0 22px;line-height:1.5}
+  .field{margin-bottom:13px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  .auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+  .auth-msg{margin-top:12px;font-size:13px;color:#fca5a5;min-height:18px}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(124,92,255,.15);color:#c4b5fd;border:1px solid rgba(124,92,255,.35)}
+  .pill.ok{background:rgba(34,197,94,.14);color:#86efac;border-color:rgba(34,197,94,.3)}
+  .pill.warn{background:rgba(245,158,11,.14);color:#fcd34d;border-color:rgba(245,158,11,.3)}
+  .pill.bad{background:rgba(239,68,68,.14);color:#fca5a5;border-color:rgba(239,68,68,.3)}
+
+  /* App shell */
+  #appView{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+  aside{background:var(--panel);border-right:1px solid var(--border);padding:20px 14px;display:flex;flex-direction:column;gap:8px;position:sticky;top:0;height:100vh}
+  nav{display:flex;flex-direction:column;gap:4px;margin-top:16px;flex:1}
+  .nav-btn{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:var(--muted);background:transparent;text-align:left;font-weight:600;font-size:14px}
+  .nav-btn:hover{background:var(--panel2);color:var(--text)}
+  .nav-btn.active{background:rgba(124,92,255,.16);color:#fff;border:1px solid rgba(124,92,255,.35)}
+  .user-box{border-top:1px solid var(--border);padding-top:12px;font-size:12px;color:var(--muted)}
+  main{padding:28px 34px;max-width:1180px;width:100%;margin:0 auto}
+
+  /* Header & KPIs */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+  h1{margin:0;font-size:24px;letter-spacing:-.02em}
+  .subtitle{color:var(--muted);font-size:13px;margin-top:4px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+  .kpi{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px}
+  .kpi .lbl{font-size:12px;color:var(--muted);font-weight:600}
+  .kpi .val{font-size:28px;font-weight:800;margin-top:6px;letter-spacing:-.03em}
+
+  /* Cards */
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:18px}
+  .card h2{margin:0 0 6px;font-size:16px}
+  .card p.hint{margin:0 0 16px;color:var(--muted);font-size:13px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+
+  /* Stepper */
+  .stepper{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:16px 0}
+  .step{padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#0c0c10;font-size:12px;color:var(--muted)}
+  .step strong{display:block;color:var(--text);font-size:12px;margin-bottom:2px}
+  .step.active{border-color:var(--accent);background:rgba(124,92,255,.12);color:#ddd6fe}
+  .step.done{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.1);color:#86efac}
+
+  /* Tables */
+  .table-wrap{overflow:auto;border:1px solid var(--border);border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:11px 13px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+  th{background:var(--panel2);color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+  tr:last-child td{border-bottom:0}
+
+  .launch-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;border-radius:12px;
+    background:linear-gradient(90deg,rgba(34,197,94,.14),rgba(124,92,255,.14));border:1px solid rgba(34,197,94,.35);margin-top:14px;flex-wrap:wrap}
+  .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+  .plan{background:#0c0c10;border:1px solid var(--border);border-radius:14px;padding:18px;cursor:pointer;transition:.15s}
+  .plan.selected{border-color:var(--accent);box-shadow:0 0 0 2px rgba(124,92,255,.35)}
+  .plan .price{font-size:28px;font-weight:800;margin:8px 0}
+  .dropzone{border:1.5px dashed #3f3f52;border-radius:12px;padding:22px;text-align:center;color:var(--muted);background:#0c0c10;cursor:pointer}
+  .dropzone:hover{border-color:var(--accent);color:var(--text)}
+  .log{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:#0a0a0e;border:1px solid var(--border);border-radius:10px;padding:12px;max-height:170px;overflow:auto;color:#c4b5fd;white-space:pre-wrap}
+  #toast{position:fixed;right:20px;bottom:20px;background:#18181f;border:1px solid var(--border);padding:12px 16px;border-radius:12px;font-size:13px;box-shadow:0 12px 40px rgba(0,0,0,.5);opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none;z-index:99}
+  #toast.show{opacity:1;transform:translateY(0)}
+  @media(max-width:900px){#appView{grid-template-columns:1fr}aside{height:auto;position:static;flex-direction:row;align-items:center;overflow:auto}nav{flex-direction:row;margin:0}.kpis,.stepper,.grid2,.grid3,.plans{grid-template-columns:1fr}}
+.spinner{width:15px;height:15px;border:2.2px solid rgba(255,255,255,.32);border-top-color:#fff;border-radius:50%;display:inline-block;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}@keyframes spin{to{transform:rotate(360deg)}}
+
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100}
+.modal{width:100%;max-width:580px;background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:24px;box-shadow:0 30px 90px rgba(0,0,0,.65)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.modal-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+
+.prog-wrap{width:100%;height:8px;background:#0c0c10;border:1px solid var(--border);border-radius:999px;overflow:hidden;margin-top:10px}
+.prog-bar{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .25s ease}
+
+.step{position:relative}
+.step .sico{position:absolute;top:9px;right:10px;font-size:13px;font-weight:800;line-height:1}
+.step.active .sico{width:13px;height:13px;border:2px solid rgba(196,181,253,.3);border-top-color:#c4b5fd;border-radius:50%;animation:spin .7s linear infinite}
+.step.done .sico::after{content:"✓";color:#4ade80}
+</style>
+<style>
+@keyframes ogSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.og-spinner { display:inline-block; width:12px; height:12px; border:2px solid rgba(255,255,255,0.25); border-top-color:#a5b4fc; border-radius:50%; animation:ogSpin 0.7s linear infinite; vertical-align:-2px; }
+</style>
+</head>
+<body>
+
+<div id="authView">
+  <div class="auth-card">
+    <div class="brand"><div class="logo">G</div><span>OpenGTM</span><span class="pill" style="margin-left:auto">LOCAL • BYO AI</span></div>
+    <p class="auth-sub">Enter your domain, discover <strong>real operating businesses</strong>, verify emails with DNS/SMTP, and launch personalized campaigns—with zero $30 card wall.</p>
+    <div class="field"><label>Name</label><input id="name" placeholder="Carl Grant" /></div>
+    <div class="field"><label>Email</label><input id="email" type="email" placeholder="you@company.com" /></div>
+    <div class="field"><label>Password</label><input id="password" type="password" placeholder="Min 6 characters" /></div>
+    <div class="auth-actions">
+      <button id="signupBtn" class="btn-primary">Create account</button>
+      <button id="loginBtn" class="btn-ghost">Sign in</button>
+    </div>
+    <div id="authMsg" class="auth-msg"></div>
+  </div>
+</div>
+
+<div id="appView" class="hidden">
+  <aside>
+    <div class="brand"><div class="logo">G</div><span>OpenGTM</span></div>
+    <nav>
+      <button class="nav-btn active" data-tab="pipeline">⚡ Auto-GTM</button>
+      <button class="nav-btn" data-tab="leads">👥 Leads</button>
+      <button class="nav-btn" data-tab="sent">📤 Sent</button>
+      <button class="nav-btn" data-tab="replies">💬 Replies</button>
+      <button class="nav-btn" data-tab="credits">💳 Credits</button>
+    </nav>
+    <div class="user-box">
+      <div id="userEmail" style="color:var(--text);font-weight:600;margin-bottom:4px"></div>
+      <button id="logoutBtn" class="btn-ghost" style="width:100%;padding:7px 10px;font-size:12px">Log out</button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div>
+        <h1>Command Center</h1>
+        <div class="subtitle">Real Google discovery (Serper → Apify failover) • Stdlib DNS/SMTP verification</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="pill ok">● Live Local Server</span>
+        <button class="btn-ghost" onclick="refresh()">Refresh</button>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="lbl">Available Credits</div><div class="val" id="kCredits">0</div></div>
+      <div class="kpi"><div class="lbl">Verified Leads</div><div class="val" id="kLeads">0</div></div>
+      <div class="kpi"><div class="lbl">Emails Sent</div><div class="val" id="kSent">0</div></div>
+      <div class="kpi"><div class="lbl">Hot Replies</div><div class="val" id="kHot">0</div></div>
+    </div>
+
+    <!-- TAB: AUTO-GTM -->
+    <section id="tab-pipeline">
+      <div class="card">
+        <h2>Launch Autonomous Discovery</h2>
+        <p class="hint">Give OpenGTM your website and target buyer. It pulls real websites via Serper/Apify, extracts real emails, runs MX/SMTP verification, and drafts your campaign.</p>
+        <div class="field">
+          <label>Your Website / Domain</label>
+          <input id="domainInput" style="font-size:15px;padding:13px 15px" placeholder="Just paste your site (e.g. bestofafricatravels.com) — AI fills the rest" />
+        </div>
+        <details style="margin:0 0 14px;background:#0c0c10;border:1px solid var(--border);border-radius:10px;padding:10px 13px">
+          <summary style="cursor:pointer;font-size:12px;font-weight:700;color:#c4b5fd;user-select:none">⚙️ Refine targeting (optional — auto-filled from your domain)</summary>
+          <div class="grid3" style="margin-top:12px">
+            <div class="field" style="margin-bottom:0"><label>Locations (comma-separated)</label><input id="locInput" placeholder="e.g. Ghana, Kenya, UK, USA" /></div>
+            <div class="field" style="margin-bottom:0"><label>Target Buyer (ICP)</label><input id="icp" placeholder="Auto-detected from site" /></div>
+            <div class="field" style="margin-bottom:0"><label>Your Offer</label><input id="offer" placeholder="Auto-detected from site" /></div>
+          </div>
+          <div class="grid2" style="margin-top:10px">
+            <div class="field" style="margin-bottom:0"><label>Target Lead Quantity</label>
+              <select id="qtyInput">
+                <option value="10" selected>10 leads (quick test)</option>
+                <option value="20">20 leads</option>
+                <option value="50">50 leads (multi-country)</option>
+                <option value="100">100 leads (max batch)</option>
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0"><label>Proof / Free Trial Hook (optional)</label><input id="proofInput" placeholder="e.g. Sign up free for 1 full SEO blog post" /></div>
+          </div>
+          <div class="field" style="margin-top:10px;margin-bottom:0"><label>Sample Winning Email (optional — AI mimics its tone & structure)</label><textarea id="sampleEmailInput" rows="3" placeholder="Paste one past email that worked well (e.g. your 3 missed searches audit)..."></textarea></div>
+        </details>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <button id="runBtn" class="btn-primary">⚡ Run Auto-GTM Pipeline</button>
+          <span class="subtitle" id="runStatus">Idle — ready to discover real prospects.</span>
+        </div>
+
+        <div class="stepper">
+          <div class="step" id="st1"><span class="sico"></span><strong>1. Analyze</strong>Domain & offer</div>
+          <div class="step" id="st2"><span class="sico"></span><strong>2. Discover</strong>Real companies</div>
+          <div class="step" id="st3"><span class="sico"></span><strong>3. Extract</strong>Real emails</div>
+          <div class="step" id="st4"><span class="sico"></span><strong>4. Verify</strong>MX / SMTP probe</div>
+          <div class="step" id="st5"><span class="sico"></span><strong>5. Draft</strong>Campaign ready</div>
+        </div>
+
+        <div id="pipeProgWrap" class="prog-wrap hidden" style="margin:6px 0 12px"><div id="pipeProgBar" class="prog-bar"></div></div>
+        <div id="logBox" class="log hidden"></div>
+
+        <div id="launchBar" class="launch-bar hidden">
+          <div>
+            <div style="font-weight:800;font-size:15px" id="launchTitle">Ready to launch</div>
+            <div class="subtitle" id="launchSub"></div>
+          </div>
+          <button id="launchBtn" class="btn-ok">🚀 Launch Campaign</button>
+        </div>
+      </div>
+
+      <div class="card hidden" id="companiesCard">
+        <h2>Discovered Companies</h2>
+        <p class="hint">Real websites found via live search—zero invented domains.</p>
+        <div class="table-wrap">
+          <table><thead><tr><th>Company</th><th>Website</th><th>Why Fit</th><th>Source</th></tr></thead><tbody id="companiesTbody"></tbody></table>
+        </div>
+      </div>
+
+      <div class="card hidden" id="previewCard">
+        <h2>Draft Email Preview</h2>
+        <div class="field"><label>Subject</label><input id="prevSubj" /></div>
+        <div class="field"><label>Body</label><textarea id="prevBody" rows="6"></textarea></div>
+      </div>
+    </section>
+
+    <!-- TAB: LEADS -->
+    <section id="tab-leads" class="hidden">
+      <div class="card">
+        <h2>Import CSV Leads</h2>
+        <p class="hint">Have your own list? Upload a CSV with columns like <code>name,email,company,title</code> to verify and email immediately.</p>
+        <div class="dropzone" id="csvDrop">Click to choose a <strong>.csv</strong> file or drop it here</div>
+        <input type="file" id="csvFile" accept=".csv,text/csv" class="hidden" />
+      </div>
+      <div class="card">
+        <h2>Your Leads</h2>
+        <div class="table-wrap">
+          <table><thead><tr><th>Name</th><th>Email</th><th>Company</th><th>Title</th><th>Status</th><th>Source</th></tr></thead><tbody id="leadsTbody"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: SENT -->
+    <section id="tab-sent" class="hidden">
+      <div class="card">
+        <h2>Sent Emails</h2>
+        <div class="table-wrap">
+          <table><thead><tr><th>Recipient</th><th>Subject</th><th>Channel</th><th>Status</th></tr></thead><tbody id="sentTbody"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: REPLIES -->
+    <section id="tab-replies" class="hidden">
+      <div class="card">
+        <h2>Classify a Reply</h2>
+        <p class="hint">Paste a prospect reply to classify intent (hot / warm / unsubscribe / not interested).</p>
+        <div class="field"><textarea id="replyBody" rows="3" placeholder="Hi, thanks for reaching out—can we chat Thursday at 2pm?"></textarea></div>
+        <button id="replyBtn" class="btn-primary">Classify Reply</button>
+      </div>
+      <div class="card">
+        <div id="replyVaultCard" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px;margin-bottom:14px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+    <strong style="font-size:13px;">Resource Vault (AI uses ONLY these verified facts)</strong>
+    <button class="btn" style="padding:5px 12px;font-size:12px;" onclick="saveVault()">Save Resources</button>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+    <input id="vaultBooking" placeholder="Booking / Calendar link (e.g. cal.com/you)" style="padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:#0f1117;color:#fff;font-size:12px;">
+    <input id="vaultDemo" placeholder="Demo / Portfolio URL" style="padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:#0f1117;color:#fff;font-size:12px;">
+    <input id="vaultPricing" placeholder="Pricing summary (e.g. $99.99 launch, $150 regular)" style="padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:#0f1117;color:#fff;font-size:12px;">
+    <input id="vaultOffer" placeholder="1-line offer summary" style="padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:#0f1117;color:#fff;font-size:12px;">
+  </div>
+  <textarea id="vaultNotes" placeholder="Extra facts / FAQs / payment options (Paystack, mobile money, bank transfer)..." rows="2" style="width:100%;margin-top:8px;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:#0f1117;color:#fff;font-size:12px;box-sizing:border-box;"></textarea>
+  <div id="vaultStatus" style="font-size:11px;color:#9ca3af;margin-top:6px;"></div>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;"><h2 style="margin:0;">Reply Log</h2><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;"><label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#cbd5e1;cursor:pointer;"><input type="checkbox" id="autoSendHotToggle" checked style="accent-color:#6366f1;"> <span style="white-space:nowrap;">Auto-send after drafting</span></label><button id="replyPipelineBtn" class="btn" style="padding:8px 16px;font-size:13px;background:linear-gradient(90deg,#6366f1,#4f46e5);font-weight:600;" onclick="runReplyPipeline()">⚡ Run Auto-Reply Pipeline</button></div></div><div id="rpStepper" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
+  <div id="rpStep1" style="padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.02);font-size:12px;">1. Scan Inbox <span class="rpMark" style="float:right;color:#9ca3af;">○</span></div>
+  <div id="rpStep2" style="padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.02);font-size:12px;">2. AI Sentiment &amp; Draft <span class="rpMark" style="float:right;color:#9ca3af;">○</span></div>
+  <div id="rpStep3" style="padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.02);font-size:12px;">3. Send Hot Replies <span class="rpMark" style="float:right;color:#9ca3af;">○</span></div>
+</div>
+<div id="inboxStatus" style="font-size:12px;color:#9ca3af;margin-bottom:8px;"></div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Reply</th><th>Classification</th></tr></thead><tbody id="repliesTbody"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: CREDITS -->
+    <section id="tab-credits" class="hidden">
+      <div class="card">
+        <h2>Pay-As-You-Go Credits</h2>
+        <p class="hint">Micro-packs built for small teams (Paystack live billing activates when <code>PAYSTACK_SECRET_KEY</code> is set in <code>.env</code>).</p>
+        <div class="plans">
+          <div class="plan selected" data-plan="starter"><div class="pill">STARTER</div><div class="price">\$2</div><div class="subtitle">100 verified outreach credits</div></div>
+          <div class="plan" data-plan="growth"><div class="pill ok">POPULAR</div><div class="price">\$10</div><div class="subtitle">600 verified outreach credits</div></div>
+          <div class="plan" data-plan="scale"><div class="pill warn">SCALE</div><div class="price">\$25</div><div class="subtitle">1,800 verified outreach credits</div></div>
+        </div>
+        <div style="margin-top:16px;display:flex;gap:12px;align-items:center">
+          <button id="payBtn" class="btn-primary">Top Up Selected Plan</button>
+          <span class="subtitle" id="payMsg"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="launchModal" class="modal-bg hidden">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h2 style="margin:0;font-size:18px">Review & Launch Campaign</h2>
+        <div class="subtitle" id="modalMeta">Sending to verified leads</div>
+      </div>
+      <button class="btn-ghost" id="closeModalBtn" style="padding:6px 10px">✕</button>
+    </div>
+    <div class="field"><label>Subject Line</label><input id="modalSubj" /></div>
+    <div class="field"><label>Email Body (merge tags: {{first_name}}, {{company}}, {{title}})</label><textarea id="modalBody" rows="8"></textarea></div>
+    <div id="modalProgWrap" class="prog-wrap hidden"><div id="modalProgBar" class="prog-bar"></div></div>
+    <div id="modalResult" class="subtitle" style="min-height:18px;margin-top:8px"></div>
+    <div class="modal-foot">
+      <button class="btn-ghost" id="cancelModalBtn">Cancel</button>
+      <button class="btn-ok" id="confirmLaunchBtn">🚀 Confirm & Launch</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let token = localStorage.getItem('opengtm_token') || '';
+let currentCompany = null;
+let pipelineResults = { campaign: null, verifiedCount: 0, leadIds: [] };
+let selectedPlan = 'starter';
+
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),3200); }
+function log(msg){ const b=$('logBox'); b.classList.remove('hidden'); b.textContent += `[${new Date().toLocaleTimeString()}] ${msg}\n`; b.scrollTop=b.scrollHeight; }
+function setStep(n, state){ const el=$('st'+n); if(!el) return; el.classList.remove('active','done'); if(state) el.classList.add(state); }
+function esc(s){ return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+async function api(path, opts={}){
+  const headers = {'Content-Type':'application/json', ...(opts.headers||{})};
+  if(token) headers['Authorization'] = 'Bearer '+token;
+  const r = await fetch(path, {...opts, headers});
+  const d = await r.json().catch(()=>({}));
+  if(r.status===401 && path!=='/api/auth/login' && path!=='/api/auth/signup'){
+    token=''; localStorage.removeItem('opengtm_token');
+    $('appView').classList.add('hidden'); $('authView').classList.remove('hidden');
+    $('authMsg').textContent='Session expired — please sign in or create an account.';
+    throw new Error('not authenticated');
+  }
+  if(!r.ok) throw new Error(d.error || 'Request failed ('+r.status+')');
+  return d;
+}
+
+document.querySelectorAll('.nav-btn').forEach(btn=>{
+  btn.onclick=()=>{
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const tab=btn.dataset.tab;
+    document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
+    $('tab-'+tab).classList.remove('hidden');
+  };
+});
+
+document.querySelectorAll('.plan').forEach(p=>{
+  p.onclick=()=>{ document.querySelectorAll('.plan').forEach(x=>x.classList.remove('selected')); p.classList.add('selected'); selectedPlan=p.dataset.plan; };
+});
+
+async function refresh(){
+  try{
+    const me = await api('/api/me');
+    $('kCredits').textContent = me.user.credits;
+    $('kLeads').textContent = me.stats.leads;
+    $('kSent').textContent = me.stats.sent;
+    $('kHot').textContent = me.stats.hot_replies;
+    $('userEmail').textContent = me.user.email;
+
+    const ld = await api('/api/leads').catch(()=>({leads:[]}));
+    const leads = ld.leads || [];
+    $('leadsTbody').innerHTML = leads.length ? leads.map(l=>`<tr>
+      <td>${esc(l.name)}</td><td>${esc(l.email)}</td><td>${esc(l.company)}</td><td>${esc(l.title)}</td>
+      <td>${l.email_verified ? '<span class="pill ok">Verified</span>' : '<span class="pill warn">Unverified</span>'}</td>
+      <td><span class="pill">${esc(l.source||'import')}</span></td></tr>`).join('') : '<tr><td colspan="6" style="color:var(--muted)">No leads yet — run Auto-GTM or import a CSV.</td></tr>';
+
+    const s = (await api('/api/sends').catch(()=>({sends:[]}))).sends || [];
+    $('sentTbody').innerHTML = s.length ? s.map(x=>`<tr><td>${esc(x.to_email)}</td><td>${esc(x.subject)}</td><td>${esc(x.channel)}</td><td><span class="pill ok">${esc(x.status)}</span></td></tr>`).join('') : '<tr><td colspan="4" style="color:var(--muted)">No emails sent yet.</td></tr>';
+
+    const rp = (await api('/api/replies').catch(()=>({replies:[]}))).replies || [];
+    $('repliesTbody').innerHTML = rp.length ? rp.map(x=>`<tr><td>${esc(x.body)}</td><td><span class="pill">${esc(x.classification)}</span></td></tr>`).join('') : '<tr><td colspan="2" style="color:var(--muted)">No replies logged yet.</td></tr>';
+  }catch(e){ console.error(e); }
+}
+
+function enter(){ $('authView').classList.add('hidden'); $('appView').classList.remove('hidden'); refresh(); }
+if(token) enter();
+
+$('signupBtn').onclick=async()=>{
+  try{
+    const d=await api('/api/auth/signup',{method:'POST',body:JSON.stringify({email:$('email').value,password:$('password').value,name:$('name').value})});
+    token=d.token; localStorage.setItem('opengtm_token',token);
+    toast('Welcome! '+d.free_credits+' free credits added.'); enter();
+  }catch(e){ $('authMsg').textContent=e.message; }
+};
+$('loginBtn').onclick=async()=>{
+  try{
+    const d=await api('/api/auth/login',{method:'POST',body:JSON.stringify({email:$('email').value,password:$('password').value})});
+    token=d.token; localStorage.setItem('opengtm_token',token); enter();
+  }catch(e){ $('authMsg').textContent=e.message; }
+};
+$('logoutBtn').onclick=()=>{ token=''; localStorage.removeItem('opengtm_token'); location.reload(); };
+
+$('runBtn').onclick=async()=>{
+  const domain=$('domainInput').value.trim();
+  if(!domain) return toast('Enter your website domain first.');
+  $('runBtn').disabled=true; $('runBtn').innerHTML='<span class="spinner"></span>Running pipeline...'; $('logBox').textContent=''; $('launchBar').classList.add('hidden');
+  [1,2,3,4,5].forEach(i=>setStep(i,''));
+  try{
+    setStep(1,'active'); $('pipeProgWrap').classList.remove('hidden'); $('pipeProgBar').style.width='12%'; $('runStatus').textContent='Step 1/5: Analyzing your domain...';
+    const analyze=await api('/api/analyze',{method:'POST',body:JSON.stringify({domain,icp:$('icp').value.trim(),offer:$('offer').value.trim(),proof:($('proofInput')&&$('proofInput').value.trim())||'',sample_email:($('sampleEmailInput')&&$('sampleEmailInput').value.trim())||''})});
+    currentCompany=analyze;
+    if(!$('icp').value.trim()) $('icp').value=analyze.icp||'';
+    if(!$('offer').value.trim()) $('offer').value=analyze.offer||'';
+    log(`Analyzed ${analyze.name||domain} | ICP: ${analyze.icp}`);
+    setStep(1,'done');
+
+    const targetQty=parseInt(($('qtyInput')&&$('qtyInput').value)||'10',10);
+    const alreadySent=new Set(((await api('/api/sends').catch(()=>({sends:[]}))).sends||[]).map(x=>String(x.to_email||'').toLowerCase()));
+    const existingLeads=new Set(((await api('/api/leads').catch(()=>({leads:[]}))).leads||[]).map(x=>String(x.email||'').toLowerCase()));
+    const seenEmails=new Set([...alreadySent, ...existingLeads]);
+    const excludeDomains=new Set();
+    const allCompanies=[];
+    const verifiedIds=[];
+    const MAX_WAVES=5;
+
+    for(let wave=0; wave<MAX_WAVES && verifiedIds.length<targetQty; wave++){
+      const need=targetQty-verifiedIds.length;
+      setStep(2,'active');
+      $('runStatus').textContent=`Wave ${wave+1}/${MAX_WAVES}: Discovering real businesses (${verifiedIds.length}/${targetQty} verified)...`;
+      $('pipeProgBar').style.width=Math.min(88, 18 + Math.round((verifiedIds.length/targetQty)*65))+'%';
+      const cosResp=await api('/api/search/companies',{method:'POST',body:JSON.stringify({domain,icp:analyze.icp,offer:analyze.offer,location:$('locInput').value.trim(),limit:Math.min(120, Math.max(25, need*3)),exclude_domains:[...excludeDomains],wave})});
+      const batch=(cosResp.companies||[]).filter(c=>c.website);
+      if(!batch.length){ log(`Wave ${wave+1}: no more fresh websites found.`); break; }
+      batch.forEach(c=>{
+        try{ excludeDomains.add(new URL(c.website).hostname.replace(/^www\./,'')); }catch(e){}
+        allCompanies.push(c);
+      });
+      $('companiesCard').classList.remove('hidden');
+      $('companiesTbody').innerHTML=allCompanies.map(c=>`<tr>
+        <td><strong>${esc(c.name)}</strong><div class="subtitle">${esc(c.description||'')}</div></td>
+        <td>${c.website ? `<a href="${esc(c.website)}" target="_blank">${esc(c.website)}</a>` : '—'}</td>
+        <td>${esc(c.why_fit||'')}</td>
+        <td><span class="pill ${String(c.source||'').startsWith('serper')?'ok':'warn'}">${esc(c.source||'')}</span></td></tr>`).join('');
+      log(`Wave ${wave+1}: found ${batch.length} new websites (total: ${allCompanies.length}).`);
+      setStep(2,'done');
+
+      setStep(3,'active');
+      const waveRows=['name,email,company,title,source'];
+      const wantThisWave=Math.ceil(need * 1.4);
+      for(let ci=0; ci<batch.length; ci++){
+        const co=batch[ci];
+        $('runStatus').textContent=`Wave ${wave+1}: Scanning ${ci+1}/${batch.length} — ${co.name} (${verifiedIds.length}/${targetQty} verified)`;
+        try{
+          const se=await api('/api/scrape/emails',{method:'POST',body:JSON.stringify({domain:co.website})});
+          const emails=se.emails||[];
+          const freshEmail=emails.find(em=>!seenEmails.has(em.toLowerCase()));
+          if(freshEmail){
+            seenEmails.add(freshEmail.toLowerCase());
+            waveRows.push(`"Team","${freshEmail}","${co.name.replace(/"/g,'')}","Founder / Decision Maker","${co.source}"`);
+            log(`${co.name}: ${freshEmail}`);
+            if(waveRows.length-1>=wantThisWave) break;
+          }
+        }catch(e){}
+      }
+      setStep(3,'done');
+
+      if(waveRows.length>1){
+        setStep(4,'active');
+        $('runStatus').textContent=`Wave ${wave+1}: Verifying ${waveRows.length-1} new emails (DNS MX / SMTP)...`;
+        const imp=await api('/api/leads/import',{method:'POST',body:JSON.stringify({csv:waveRows.join('\n'),company_id:analyze.company_id})});
+        if(imp.lead_ids && imp.lead_ids.length){
+          const v=await api('/api/leads/verify',{method:'POST',body:JSON.stringify({lead_ids:imp.lead_ids})});
+          const vList=(v.results||[]).filter(x=>x.ok||x.email_verified||x.verified);
+          vList.forEach(x=>{ if(x.lead_id && verifiedIds.length<targetQty) verifiedIds.push(x.lead_id); });
+          log(`Wave ${wave+1}: verified +${vList.length} (total verified: ${verifiedIds.length}/${targetQty})`);
+        }
+        setStep(4,'done');
+      }
+      if(verifiedIds.length>=targetQty) break;
+    }
+    if(!allCompanies.length) throw new Error('No real companies found. Check SERPER_API_KEY / APIFY_TOKEN in .env.');
+    const verifiedCount=verifiedIds.length;
+    pipelineResults.leadIds=verifiedIds;
+    setStep(2,'done'); setStep(3,'done'); setStep(4,'done');
+
+    setStep(5,'active'); $('pipeProgBar').style.width='94%'; $('runStatus').textContent='Step 5/5: Drafting your campaign...';
+    const angle=(analyze.angles&&analyze.angles[0])||{name:'Direct Value',subject:'Quick idea for {{company}}',body:'Hi {{company}} team,\n\nNoticed {{company}} and wanted to share a quick idea.\n\nOpen to a brief chat?\n\nBest,'};
+    pipelineResults.campaign={name:`${analyze.name||domain} — ${angle.name}`,angle:angle.name,subject:angle.subject,body:angle.body};
+    pipelineResults.verifiedCount=verifiedCount;
+    $('prevSubj').value=angle.subject||''; $('prevBody').value=angle.body||'';
+    $('previewCard').classList.remove('hidden');
+    $('launchBar').classList.remove('hidden');
+    $('launchTitle').textContent=`Ready to launch: ${verifiedCount} leads queued`;
+    $('launchSub').textContent=`Angle: ${angle.name} • Review the preview below before sending.`;
+    $('pipeProgBar').style.width='100%'; $('runStatus').textContent='Done (5/5) — Ready to review & launch!';
+    setStep(5,'done');
+    refresh();
+  }catch(e){
+    log('ERROR: '+e.message); toast(e.message); $('runStatus').textContent='Paused: '+e.message;
+  }finally{ $('runBtn').disabled=false; $('runBtn').textContent='⚡ Run Auto-GTM Pipeline'; }
+};
+
+const closeLaunchModal=()=>$('launchModal').classList.add('hidden');
+$('closeModalBtn').onclick=closeLaunchModal;
+$('cancelModalBtn').onclick=closeLaunchModal;
+
+$('launchBtn').onclick=()=>{
+  if(!pipelineResults.campaign) return;
+  $('modalMeta').textContent=`Sending to ${pipelineResults.verifiedCount} verified leads • Angle: ${pipelineResults.campaign.angle}`;
+  $('modalSubj').value=$('prevSubj').value;
+  $('modalBody').value=$('prevBody').value;
+  $('modalResult').textContent=''; $('modalProgWrap').classList.add('hidden'); $('modalProgBar').style.width='0%'; $('confirmLaunchBtn').textContent='🚀 Confirm & Launch'; $('confirmLaunchBtn').onclick=runLaunchSend;
+  $('launchModal').classList.remove('hidden');
+};
+
+async function runLaunchSend(){
+  const btn=$('confirmLaunchBtn');
+  const bar=$('modalProgBar');
+  const wrap=$('modalProgWrap');
+  btn.disabled=true;
+  btn.innerHTML='<span class="spinner"></span>Preparing...';
+  wrap.classList.remove('hidden'); bar.style.width='6%';
+  $('modalResult').style.color='#c4b5fd';
+  $('modalResult').textContent='Queueing verified leads...';
+  try{
+    $('prevSubj').value=$('modalSubj').value;
+    $('prevBody').value=$('modalBody').value;
+    const c=await api('/api/campaigns',{method:'POST',body:JSON.stringify({
+      company_id:currentCompany&&currentCompany.company_id,
+      name:pipelineResults.campaign.name, angle:pipelineResults.campaign.angle,
+      subject:$('modalSubj').value, body:$('modalBody').value
+    })});
+    const ld=await api('/api/leads');
+    const runSet=new Set(pipelineResults.leadIds||[]); const targets=(ld.leads||[]).filter(l=>l.email_verified && (runSet.size===0 || runSet.has(l.id)));
+    if(!targets.length) throw new Error('No verified leads to send.');
+
+    let sentOk=0, queued=0;
+    for(let i=0;i<targets.length;i++){
+      const lead=targets[i];
+      const pct=Math.round(((i)/targets.length)*100);
+      bar.style.width=Math.max(8,pct)+'%';
+      btn.innerHTML=`<span class="spinner"></span>Sending ${i+1} of ${targets.length}`;
+      $('modalResult').textContent=`Sending ${i+1} of ${targets.length} — ${lead.email}...`;
+      const r=await api('/api/campaigns/send-one',{method:'POST',body:JSON.stringify({campaign_id:c.id,lead_id:lead.id})});
+      if(r.status==='sent') sentOk++; else queued++;
+      bar.style.width=Math.round(((i+1)/targets.length)*100)+'%';
+    }
+    const msg=`Done! Sent: ${sentOk} • Queued to outbox: ${queued} • Total: ${targets.length}`;
+    $('modalResult').style.color='#86efac';
+    $('modalResult').textContent=msg;
+    toast(msg); log(msg); refresh();
+    btn.textContent='✓ Done — Close'; btn.onclick=closeLaunchModal;
+  }catch(e){
+    $('modalResult').style.color='#fca5a5';
+    $('modalResult').textContent='Error: '+e.message;
+    toast(e.message);
+    btn.textContent='🚀 Confirm & Launch';
+  }finally{
+    btn.disabled=false;
+  }
+}
+
+// CSV Upload
+$('csvDrop').onclick=()=>$('csvFile').click();
+$('csvFile').onchange=async e=>{
+  const file=e.target.files[0]; if(!file) return;
+  const csv=await file.text();
+  try{
+    const imp=await api('/api/leads/import',{method:'POST',body:JSON.stringify({csv,company_id:currentCompany&&currentCompany.company_id})});
+    toast(`Imported ${imp.lead_ids.length} leads! Verifying...`);
+    if(imp.lead_ids.length) await api('/api/leads/verify',{method:'POST',body:JSON.stringify({lead_ids:imp.lead_ids})});
+    refresh();
+  }catch(err){ toast(err.message); }
+};
+
+$('replyBtn').onclick=async()=>{
+  try{
+    const d=await api('/api/replies',{method:'POST',body:JSON.stringify({body:$('replyBody').value,from_name:'Prospect'})});
+    toast('Classified: '+d.classification); $('replyBody').value=''; refresh();
+  }catch(e){ toast(e.message); }
+};
+
+$('payBtn').onclick=async()=>{
+  try{
+    const d=await api('/api/paystack/initialize',{method:'POST',body:JSON.stringify({plan:selectedPlan})});
+    if(d.authorization_url){ location.href=d.authorization_url; }
+    else{ $('payMsg').textContent=(d.message||'Demo top-up')+' +'+(d.credits_added||0)+' credits.'; toast('Top-up successful'); refresh(); }
+  }catch(e){ toast(e.message); }
+};
+
+async function checkInboxNow(){
+  const btn = document.getElementById('checkInboxBtn');
+  const st = document.getElementById('inboxStatus');
+  if(btn){ btn.disabled = true; btn.textContent = 'Checking inbox...'; }
+  if(st){ st.textContent = 'Scanning Gmail INBOX with AI sentiment analysis...'; }
+  try{
+    const d = await api('/api/replies/check', {method:'POST', body:'{}'});
+    if(st){ st.textContent = `Checked ${d.checked||0} message(s) • Added ${d.added||0} new reply(s) • Auto-suppressed ${d.suppressed||0}`; }
+    if(typeof loadAll === 'function') await loadAll();
+  }catch(e){
+    if(st){ st.textContent = 'Error checking inbox: ' + e.message; }
+  }finally{
+    if(btn){ btn.disabled = false; btn.textContent = '📬 Check Inbox Now'; }
+  }
+}
+
+
+async function loadVault(){
+  try{
+    const d = await api('/api/reply-facts');
+    const f = d.facts || {};
+    const set = (id,v) => { const el=document.getElementById(id); if(el) el.value = v || ''; };
+    set('vaultBooking', f.booking_link);
+    set('vaultDemo', f.demo_url);
+    set('vaultPricing', f.pricing);
+    set('vaultOffer', f.offer_summary);
+    set('vaultNotes', f.extra_notes);
+  }catch(e){}
+}
+async function saveVault(){
+  const st = document.getElementById('vaultStatus');
+  try{
+    await api('/api/reply-facts', {method:'POST', body:JSON.stringify({
+      booking_link: (document.getElementById('vaultBooking')||{}).value||'',
+      demo_url: (document.getElementById('vaultDemo')||{}).value||'',
+      pricing: (document.getElementById('vaultPricing')||{}).value||'',
+      offer_summary: (document.getElementById('vaultOffer')||{}).value||'',
+      extra_notes: (document.getElementById('vaultNotes')||{}).value||''
+    })});
+    if(st) st.textContent = '✓ Resource Vault saved. Click "Run Auto-Reply Pipeline" to re-draft and send with these facts.';
+  }catch(e){ if(st) st.textContent = 'Error saving vault: ' + e.message; }
+}
+async function draftAllHot(){
+  const st = document.getElementById('inboxStatus');
+  const btn = document.getElementById('draftAllHotBtn');
+  if(btn){ btn.disabled=true; btn.textContent='Drafting...'; }
+  try{
+    const d = await api('/api/replies/draft', {method:'POST', body:JSON.stringify({all:true})});
+    if(st) st.textContent = `Drafted ${d.drafted||0} custom reply(s) from your Resource Vault.`;
+    await renderComposerCards();
+  }catch(e){ if(st) st.textContent = 'Error drafting: ' + e.message; }
+  finally{ if(btn){ btn.disabled=false; btn.textContent='✨ Draft Hot Replies'; } }
+}
+async function sendOneReply(id){
+  const ta = document.getElementById('draft-ta-'+id);
+  const st = document.getElementById('inboxStatus');
+  try{
+    const d = await api('/api/replies/send', {method:'POST', body:JSON.stringify({reply_id:id, body: ta ? ta.value : ''})});
+    if(st) st.textContent = d.ok ? `✓ Sent reply to ${d.to}` : ('Skipped: ' + d.error);
+    await renderComposerCards();
+  }catch(e){ if(st) st.textContent = 'Send error: ' + e.message; }
+}
+async function sendAllReadyHot(){
+  const st = document.getElementById('inboxStatus');
+  try{
+    const d = await api('/api/replies/send', {method:'POST', body:JSON.stringify({send_all_ready:true})});
+    if(st) st.textContent = `Sent ${d.sent||0} hot reply(s) • Failed/Skipped ${d.failed||0}`;
+    await renderComposerCards();
+  }catch(e){ if(st) st.textContent = 'Batch send error: ' + e.message; }
+}
+async function renderComposerCards(){
+  let box = document.getElementById('replyComposerList');
+  if(!box){
+    const anchor = document.getElementById('inboxStatus');
+    if(!anchor) return;
+    box = document.createElement('div');
+    box.id = 'replyComposerList';
+    box.style.marginTop = '12px';
+    anchor.parentNode.appendChild(box);
+  }
+  const d = await api('/api/replies').catch(()=>({replies:[]}));
+  const rows = (d.replies||[]).filter(r => ['hot','warm','question'].includes((r.classification||'').toLowerCase()));
+  if(!rows.length){ box.innerHTML = ''; return; }
+  box.innerHTML = rows.map(r => {
+    let miss = [];
+    try{ miss = JSON.parse(r.missing_resources || '[]'); }catch(e){}
+    const cleanBody = (r.body||'').split(/\nOn .+wrote:/)[0].trim();
+    const missHtml = (miss.length && !r.replied_at)
+      ? `<div style="margin:6px 0;padding:6px 10px;border-radius:8px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.4);color:#fcd34d;font-size:12px;">⚠️ Missing resource(s): <b>${miss.join(', ')}</b> — add above in Resource Vault & re-draft.</div>`
+      : '';
+    const actionHtml = r.replied_at
+      ? `<div style="color:#4ade80;font-size:12px;margin-top:6px;">✓ Replied on ${r.replied_at}</div>`
+      : `<div style="display:flex;gap:8px;margin-top:6px;"><button class="btn" style="padding:6px 12px;font-size:12px;background:#16a34a;" onclick="sendOneReply(${r.id})">Send Custom Reply</button><button class="btn" style="padding:6px 12px;font-size:12px;" onclick="api('/api/replies/draft',{method:'POST',body:JSON.stringify({reply_id:${r.id}})}).then(renderComposerCards)">↻ Regenerate</button></div>`;
+    return `<div style="border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px;margin-bottom:10px;background:rgba(15,17,23,0.65);">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:6px;">
+        <strong>${r.from_email||'Prospect'}</strong>
+        <span style="padding:2px 8px;border-radius:999px;background:rgba(99,102,241,0.2);color:#c7d2fe;">${r.classification} • ${r.sentiment||''}</span>
+      </div>
+      <div style="font-size:12px;color:#d1d5db;margin-bottom:8px;">“${cleanBody.replace(/</g,'&lt;')}”</div>
+      ${missHtml}
+      <textarea id="draft-ta-${r.id}" rows="4" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:#0b0d13;color:#fff;font-size:12px;box-sizing:border-box;">${(r.draft_reply||'').replace(/</g,'&lt;')}</textarea>
+      ${actionHtml}
+    </div>`;
+  }).join('');
+}
+setTimeout(() => { loadVault(); renderComposerCards(); }, 600);
+document.addEventListener('click', e => { if((e.target.textContent||'').trim()==='Replies'){ loadVault(); renderComposerCards(); } });
+
+
+function setRpStep(n, state){
+  const el = document.getElementById('rpStep'+n);
+  if(!el) return;
+  const mark = el.querySelector('.rpMark');
+  if(state==='active'){
+    el.style.borderColor='rgba(99,102,241,0.7)'; el.style.background='rgba(99,102,241,0.12)';
+    if(mark){ mark.innerHTML='<span class="og-spinner"></span>'; }
+  }else if(state==='done'){
+    el.style.borderColor='rgba(34,197,94,0.6)'; el.style.background='rgba(34,197,94,0.12)';
+    if(mark){ mark.textContent='✓'; mark.style.color='#4ade80'; }
+  }else{
+    el.style.borderColor='rgba(255,255,255,0.1)'; el.style.background='rgba(255,255,255,0.02)';
+    if(mark){ mark.textContent='○'; mark.style.color='#9ca3af'; }
+  }
+}
+async function runReplyPipeline(){
+  const btn = document.getElementById('replyPipelineBtn');
+  const st = document.getElementById('inboxStatus');
+  const autoSend = (document.getElementById('autoSendHotToggle')||{}).checked !== false;
+  if(btn){ btn.disabled = true; btn.innerHTML = '<span class="og-spinner" style="margin-right:6px;"></span>Running pipeline...'; }
+  try{
+    setRpStep(1,'active'); setRpStep(2,'idle'); setRpStep(3,'idle');
+    if(st) st.textContent = 'Step 1/3: Scanning Gmail inbox & classifying sentiment...';
+    const c = await api('/api/replies/check', {method:'POST', body:'{}'});
+    setRpStep(1,'done');
+
+    setRpStep(2,'active');
+    if(st) st.textContent = `Step 2/3: Drafting custom replies from Resource Vault (found ${c.added||0} new reply(s))...`;
+    const dr = await api('/api/replies/draft', {method:'POST', body:JSON.stringify({all:true})});
+    setRpStep(2,'done');
+
+    if(autoSend){
+      setRpStep(3,'active');
+      if(st) st.textContent = `Step 3/3: Sending ${dr.drafted||0} drafted hot reply(s)...`;
+      const sr = await api('/api/replies/send', {method:'POST', body:JSON.stringify({send_all_ready:true})});
+      setRpStep(3,'done');
+      if(st) st.textContent = `✓ Done — Scanned ${c.checked||0} • New replies: ${c.added||0} • Drafted: ${dr.drafted||0} • Sent: ${sr.sent||0} • Suppressed: ${c.suppressed||0}`;
+    } else {
+      setRpStep(3,'done');
+      if(st) st.textContent = `✓ Drafts ready — Scanned ${c.checked||0} • Drafted: ${dr.drafted||0} • Review below and click Send Custom Reply.`;
+    }
+    if(typeof loadAll === 'function') await loadAll();
+    await renderComposerCards();
+  }catch(e){
+    if(st) st.textContent = 'Pipeline error: ' + e.message;
+  }finally{
+    if(btn){ btn.disabled = false; btn.textContent = '⚡ Run Auto-Reply Pipeline'; }
+  }
+}
+
+</script>
+</body>
+</html>
