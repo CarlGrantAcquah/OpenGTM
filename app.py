@@ -235,9 +235,13 @@ def scrape_text(domain):
         url = raw.rstrip("/") if raw.startswith(("http://", "https://")) else f"https://{raw.rstrip("/")}/"
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"})
         html = urllib.request.urlopen(req, timeout=10).read().decode("utf-8", "ignore")
-        title_m = re.search(r"<title>(.*?)</title>", html, re.I | re.S)
-        title = title_m.group(1).strip() if title_m else domain
-        text = re.sub(r"<[^>]+>", " ", html)
+        import html as _html_mod
+        title_m = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
+        title = _html_mod.unescape(re.sub(r"\s+", " ", title_m.group(1)).strip()) if title_m else domain
+        cleaned = re.sub(r"<!--.*?-->", " ", html, flags=re.S)
+        cleaned = re.sub(r"<(script|style|noscript|svg|head)[^>]*>.*?</\1>", " ", cleaned, flags=re.I | re.S)
+        text = re.sub(r"<[^>]+>", " ", cleaned)
+        text = _html_mod.unescape(text)
         text = re.sub(r"\s+", " ", text).strip()
         return domain, title, text
     except Exception as e:
