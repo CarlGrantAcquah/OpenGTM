@@ -766,6 +766,26 @@ async function runReplyPipeline(){
   }
 }
 
+
+// Auto-clear stale targeting & campaign state whenever the target URL changes
+(() => {
+  const domEl = document.getElementById('domainInput');
+  if (!domEl) return;
+  let lastNorm = domEl.value.trim();
+  const clearStale = () => {
+    const cur = domEl.value.trim();
+    if (cur === lastNorm) return;
+    lastNorm = cur;
+    ['locInput', 'icp', 'offer', 'proofInput', 'sampleEmail', 'proof', 'sample_email'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    if (typeof currentCompany !== 'undefined') currentCompany = null;
+    if (typeof pipelineResults !== 'undefined') pipelineResults = { campaign: null, verifiedCount: 0, leadIds: [] };
+  };
+  domEl.addEventListener('change', clearStale);
+  domEl.addEventListener('input', clearStale);
+})();
 </script>
 </body>
 </html>
