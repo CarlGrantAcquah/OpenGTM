@@ -498,7 +498,6 @@ Return ONLY JSON: {{"name": str, "icp": str, "offer": str, "angles": [{{"name": 
     name = title if (title != d and "http" not in title.lower()) else clean_host.split(".")[0].replace("-", " ").title()
     offer = offer_hint or (title if (title != d and "http" not in title.lower()) else f"Services by {name}")
     snippet = text[:180] if text else f"We help teams like {{{{company}}}} grow faster with {offer}."
-    offer = offer_hint or (title if title != d else f"Services by {name}")
     icp = icp_hint or "Decision Makers / Founders"
     angles = [
         {"name": "Value proposition", "subject": "Quick question for {{company}}", "body": f"Hi {{{{company}}}} team,\n\nSaw what {{{{company}}}} is building. {snippet[:150]}\n\nWould you be open to exploring how we can help with {offer}?\n\nBest,\n{name}"},
@@ -506,6 +505,18 @@ Return ONLY JSON: {{"name": str, "icp": str, "offer": str, "angles": [{{"name": 
         {"name": "Direct offer", "subject": "Idea for {{company}}", "body": f"Hi {{{{company}}}} team,\n\nReaching out because {{{{company}}}} fits right into who we work with. We specialize in {offer}.\n\nWould it make sense to connect?\n\nBest,\n{name}"},
     ]
     return {"domain": d, "name": name, "icp": icp, "offer": offer, "angles": angles}
+
+def normalize_target_url(raw):
+    raw = (raw or "").strip()
+    if not raw:
+        return ""
+    if raw.startswith(("http://", "https://")):
+        p = urllib.parse.urlparse(raw)
+        return urllib.parse.urlunparse((p.scheme.lower(), p.netloc.lower(), p.path, p.params, p.query, p.fragment))
+    if "/" in raw:
+        host, rest = raw.split("/", 1)
+        return f"{host.lower()}/{rest}"
+    return raw.lower()
 
 def _extract_domain(url):
     try:
@@ -929,7 +940,7 @@ class H(BaseHTTPRequestHandler):
             uid = self.need_user()
             if not uid:
                 return self.send_json(401, {"error": "not authenticated"})
-            domain = (d.get("domain") or "").strip().lower()
+            domain = normalize_target_url(d.get("domain") or "")
             if not domain:
                 return self.send_json(400, {"error": "domain required"})
             result = analyze_company(domain, d.get("icp", ""), d.get("offer", ""), d.get("proof", ""), d.get("sample_email", ""))
@@ -943,7 +954,7 @@ class H(BaseHTTPRequestHandler):
             uid = self.need_user()
             if not uid:
                 return self.send_json(401, {"error": "not authenticated"})
-            domain = (d.get("domain") or "").strip().lower()
+            domain = normalize_target_url(d.get("domain") or "")
             result = search_companies(domain, d.get("icp", ""), d.get("offer", ""), d.get("location", ""), d.get("limit", 10))
             companies = result if isinstance(result, list) else result.get("companies", [])
             return self.send_json(200, {"companies": companies})
@@ -960,7 +971,7 @@ class H(BaseHTTPRequestHandler):
             uid = self.need_user()
             if not uid:
                 return self.send_json(401, {"error": "not authenticated"})
-            domain = (d.get("domain") or "").strip().lower()
+            domain = normalize_target_url(d.get("domain") or "")
             if not domain:
                 return self.send_json(400, {"error": "domain required"})
             emails = scrape_emails(domain)
