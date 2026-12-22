@@ -751,8 +751,11 @@ def search_people(company_name, company_description, limit=3):
 _smtp_accounts = []
 if SMTP_USER and SMTP_PASS:
     _smtp_accounts.append((SMTP_USER, SMTP_PASS))
-if SMTP_USER_2 and SMTP_PASS_2 and "second_gmail" not in SMTP_USER_2 and "second_app_password" not in SMTP_PASS_2:
-    _smtp_accounts.append((SMTP_USER_2, SMTP_PASS_2))
+for _i in range(2, 21):
+    _u = os.environ.get(f"SMTP_USER_{_i}", "").strip()
+    _p = os.environ.get(f"SMTP_PASS_{_i}", "").strip()
+    if _u and _p and "second_gmail" not in _u and "second_app_password" not in _p and "your_" not in _p.lower():
+        _smtp_accounts.append((_u, _p))
 
 _smtp_idx = 0
 _smtp_idx_lock = threading.Lock()
