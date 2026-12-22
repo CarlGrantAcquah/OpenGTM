@@ -239,8 +239,12 @@ def scrape_text(domain):
         title_m = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
         title = _html_mod.unescape(re.sub(r"\s+", " ", title_m.group(1)).strip()) if title_m else domain
         cleaned = re.sub(r"<!--.*?-->", " ", html, flags=re.S)
-        cleaned = re.sub(r"<(script|style|noscript|svg|head)[^>]*>.*?</\1>", " ", cleaned, flags=re.I | re.S)
-        text = re.sub(r"<[^>]+>", " ", cleaned)
+        cleaned = re.sub(r"<(script|style|noscript|svg|head|nav|header|footer)[^>]*>.*?</\1>", " ", cleaned, flags=re.I | re.S)
+        meta_m = re.search(r'<meta[^>]+(?:name=["\']description["\']|property=["\']og:description["\'])[^>]+content=["\']([^"\']+)["\']', html, re.I)
+        if not meta_m:
+            meta_m = re.search(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:name=["\']description["\']|property=["\']og:description["\'])', html, re.I)
+        body_txt = re.sub(r"<[^>]+>", " ", cleaned)
+        text = (meta_m.group(1).strip() + " " + body_txt) if meta_m else body_txt
         text = _html_mod.unescape(text)
         text = re.sub(r"\s+", " ", text).strip()
         return domain, title, text
@@ -495,14 +499,17 @@ Return ONLY JSON: {{"name": str, "icp": str, "offer": str, "angles": [{{"name": 
         if data and isinstance(data, dict):
             return {"domain": d, "name": data.get("name", title), "icp": data.get("icp", icp_hint or "Decision Makers"), "offer": data.get("offer", offer_hint or title), "angles": data.get("angles", [])[:3]}
     clean_host = _extract_domain(d if "://" in d else f"https://{d}") or d
-    name = title if (title != d and "http" not in title.lower()) else clean_host.split(".")[0].replace("-", " ").title()
-    offer = offer_hint or (title if (title != d and "http" not in title.lower()) else f"Services by {name}")
-    snippet = text[:180] if text else f"We help teams like {{{{company}}}} grow faster with {offer}."
+    raw_brand = re.split(r"\s+[\|\-\u2013\u2014]+\s+", title)[0].strip() if (title and title != d and "http" not in title.lower()) else ""
+    name = raw_brand if (raw_brand and len(raw_brand.split()) <= 4) else clean_host.split(".")[0].replace("-", " ").title()
+    short_title = title.strip() if (title and title != d and "http" not in title.lower()) else name
+    offer = offer_hint.strip() if offer_hint else short_title
+    clean_url = d if d.startswith(("http://", "https://")) else f"https://{d}"
+    summary = text.strip()[:160].rsplit(" ", 1)[0] + "." if (text and len(text.strip()) > 35) else f"We help teams with {offer}."
     icp = icp_hint or "Decision Makers / Founders"
     angles = [
-        {"name": "Value proposition", "subject": "Quick question for {{company}}", "body": f"Hi {{{{company}}}} team,\n\nSaw what {{{{company}}}} is building. {snippet[:150]}\n\nWould you be open to exploring how we can help with {offer}?\n\nBest,\n{name}"},
-        {"name": "Growth angle", "subject": "Scaling {{company}}", "body": f"Hi {{{{company}}}} team,\n\nNoticed {{{{company}}}} is growing. We help teams with {offer}.\n\nOpen for a 10-minute chat this week?\n\nBest,\n{name}"},
-        {"name": "Direct offer", "subject": "Idea for {{company}}", "body": f"Hi {{{{company}}}} team,\n\nReaching out because {{{{company}}}} fits right into who we work with. We specialize in {offer}.\n\nWould it make sense to connect?\n\nBest,\n{name}"},
+        {"name": "Value proposition", "subject": "Quick question for {{company}}", "body": f"Hi {{{{company}}}} team,\n\nI'm reaching out from {name} ({clean_url}). {summary}\n\nIf this is relevant to what you're working on, happy to share a quick walkthrough.\n\nBest,\n{{{{sender_name}}}}"},
+        {"name": "Growth angle", "subject": "Idea for {{company}}", "body": f"Hi {{{{company}}}} team,\n\nNoticed {{{{company}}}} and thought {name} might be useful. {summary}\n\nOpen to a quick look this week?\n\nBest,\n{{{{sender_name}}}}"},
+        {"name": "Direct offer", "subject": f"Quick note — {name}", "body": f"Hi {{{{company}}}} team,\n\nSharing {name} ({clean_url}) — {offer}.\n\nWorth a quick chat, or should I skip following up?\n\nBest,\n{{{{sender_name}}}}"},
     ]
     return {"domain": d, "name": name, "icp": icp, "offer": offer, "angles": angles}
 
