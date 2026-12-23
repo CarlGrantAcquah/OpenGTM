@@ -622,7 +622,7 @@ def _search_web_real(query, limit=8, page=1):
 def search_companies(domain, icp, offer, location="", limit=10, exclude_domains=None, wave=0):
     """Find REAL customer companies across locations, pages, and rotated query waves."""
     user_dom = _extract_domain(domain if "://" in domain else f"https://{domain}") or domain.lower()
-    limit = max(1, min(int(limit or 10), 200))
+    limit = max(1, min(int(limit or 10), 1000))
 
     locations = [l.strip() for l in (location or "").split(",") if l.strip()]
     if not locations:
