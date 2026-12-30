@@ -112,6 +112,10 @@
 @keyframes ogSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 .og-spinner { display:inline-block; width:12px; height:12px; border:2px solid rgba(255,255,255,0.25); border-top-color:#a5b4fc; border-radius:50%; animation:ogSpin 0.7s linear infinite; vertical-align:-2px; }
 </style>
+<style>
+@keyframes rsSpin { to { transform: rotate(360deg); } }
+.rs-spinner { display:inline-block; width:14px; height:14px; border:2px solid rgba(255,255,255,.3); border-top-color:#fff; border-radius:50%; animation:rsSpin .75s linear infinite; vertical-align:middle; margin-right:6px; }
+</style>
 </head>
 <body>
 
@@ -138,6 +142,7 @@
       <button class="nav-btn" data-tab="leads">👥 Leads</button>
       <button class="nav-btn" data-tab="sent">📤 Sent</button>
       <button class="nav-btn" data-tab="replies">💬 Replies</button>
+      <button class="nav-btn" data-tab="research" title="Draft Queue">🗂️ Draft Queue</button>
       <button class="nav-btn" data-tab="credits">💳 Credits</button>
     </nav>
     <div class="user-box">
@@ -167,6 +172,7 @@
 
     <!-- TAB: AUTO-GTM -->
     <section id="tab-pipeline">
+      <div class="card" style="margin-bottom:14px;padding:12px 16px;border:1px solid rgba(124,92,255,.35);background:rgba(124,92,255,.08);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div style="font-size:13px;color:#e2e8f0"><b>✨ HarkPro Mode is ready:</b> Use <b>Draft Queue</b> for site-audited, keyword + competitor personalized emails with attachments &amp; auto-send. Use <b>Auto-GTM</b> below to discover &amp; verify fresh leads.</div><button type="button" onclick="document.querySelector('[data-tab=research]').click()" style="padding:7px 14px;border-radius:8px;background:#7c5cff;color:#fff;border:0;cursor:pointer;font-size:12px;font-weight:700;white-space:nowrap">Open Draft Queue →</button></div>
       <div class="card">
         <h2>Launch Autonomous Discovery</h2>
         <p class="hint">Give OpenGTM your website and target buyer. It pulls real websites via Serper/Apify, extracts real emails, runs MX/SMTP verification, and drafts your campaign.</p>
@@ -184,10 +190,13 @@
           <div class="grid2" style="margin-top:10px">
             <div class="field" style="margin-bottom:0"><label>Target Lead Quantity</label>
               <select id="qtyInput">
+                <option value="3">3 leads (test)</option>
+                <option value="5">5 leads (test)</option>
                 <option value="10" selected>10 leads (quick test)</option>
                 <option value="20">20 leads</option>
                 <option value="50">50 leads (multi-country)</option>
                 <option value="100">100 leads</option>
+                <option value="300">300 leads</option>
                 <option value="500">500 leads (multi-inbox)</option>
                 <option value="1000">1000 leads (max batch)</option>
               </select>
@@ -298,6 +307,86 @@
     </section>
 
     <!-- TAB: CREDITS -->
+    <section id="tab-research" class="hidden">
+      <div class="card" style="margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div>
+            <h2 style="margin:0 0 4px">🗂️ HarkPro Campaign &amp; Draft Queue</h2>
+            <p style="margin:0;color:var(--muted);font-size:13px">Deep site audit + live Serper keyword &amp; competitor research + 1 grounded email per qualified lead with attachments.</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button id="rsRefreshBtn" style="padding:8px 12px;border-radius:8px;background:rgba(148,163,184,.14);color:#e2e8f0;border:1px solid rgba(148,163,184,.25);cursor:pointer;font-weight:600">↻ Refresh</button>
+            <button id="rsClearPendingBtn" type="button" style="padding:8px 12px;border-radius:8px;background:rgba(239,68,68,.16);color:#fca5a5;border:1px solid rgba(239,68,68,.35);cursor:pointer;font-weight:600">🧹 Clear Pending</button>
+            <button id="rsApproveAllBtn" type="button" style="padding:8px 12px;border-radius:8px;background:#2563eb;color:#fff;border:0;cursor:pointer;font-weight:700">✅ Approve All</button>
+            <button id="rsSendAllBtn" style="padding:8px 14px;border-radius:8px;background:#16a34a;color:#fff;border:0;cursor:pointer;font-weight:700">📤 Send All Approved</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <h3 style="margin:0 0 10px">1. Campaign Vault &amp; Attachments (Source of Truth)</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+          <input id="rsOfferName" placeholder="Offer Name (e.g. SEO Blog Starter)" />
+          <input id="rsPricing" placeholder="Exact Pricing (e.g. $99.99 launch, one-time)" />
+          <input id="rsOfferUrl" placeholder="Offer URL" />
+          <input id="rsBookingUrl" placeholder="Booking Link (optional)" />
+          <input id="rsNiche" placeholder="Niche hint for Serper (e.g. Benin Togo Ghana heritage tour)" />
+          <select id="rsGapMode">
+            <option value="missing_or_stale">Missing OR stale blog (&gt;90 days — recommended)</option>
+            <option value="missing_blog">Only sites missing a blog</option>
+            <option value="any">Draft for any reachable site</option>
+          </select>
+        </div>
+        <textarea id="rsOfferSummary" rows="2" placeholder="Offer summary (what they get)..." style="width:100%;margin-top:10px"></textarea>
+        <textarea id="rsProof" rows="2" placeholder="Proof points (real metrics, case studies, past results)..." style="width:100%;margin-top:8px"></textarea>
+        <input id="rsCta" placeholder="Low-friction CTA line" style="width:100%;margin-top:8px" />
+        <textarea id="rsSig" rows="2" placeholder="Email signature (Name, Company, Email, Phone)" style="width:100%;margin-top:8px"></textarea>
+        <div style="margin-top:10px;padding:10px;border-radius:10px;border:1px solid rgba(124,92,255,.25);background:rgba(124,92,255,.06)">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-size:12px;color:#c4b5fd;font-weight:700">Step 1.5 — Smart ICP Picker (auto-suggested from your offer &amp; proof)</span>
+            <button id="rsSuggestIcpBtn" type="button" style="padding:6px 12px;border-radius:8px;background:#7c5cff;color:#fff;border:0;cursor:pointer;font-size:12px;font-weight:700">✨ Suggest Best ICPs</button>
+          </div>
+          <div id="rsIcpChips" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted)">Click "Suggest Best ICPs" to scan your offer and pick your ideal target niche.</div>
+        </div>
+        <div style="margin-top:10px">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Attachments from <code>data/attachments/</code> (drop your PDF pricing guide &amp; proof screenshots there):</div>
+          <div id="rsFilesBox" style="display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted)">Loading files...</div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:10px;align-items:center">
+          <button id="rsSaveVaultBtn" style="padding:8px 16px;border-radius:8px;background:#7c5cff;color:#fff;border:0;cursor:pointer;font-weight:700">💾 Save Vault</button>
+          <span id="rsVaultMsg" style="font-size:12px;color:var(--muted)"></span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <h3 style="margin:0 0 10px">2. Research &amp; Generate Qualified Drafts</h3>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+          <label style="font-size:13px;color:var(--muted)">Max leads:
+            <input id="rsLimit" type="number" min="1" max="300" value="5" style="width:76px;margin-left:6px" />
+          </label>
+          <label style="display:inline-flex;gap:6px;align-items:center;font-size:12px;color:#e2e8f0;cursor:pointer"><input id="rsAutoSend" type="checkbox" checked style="width:auto!important;margin:0!important" /> Auto-send hands-free (skip manual approval)</label>
+          <button id="rsGenBtn" style="padding:8px 16px;border-radius:8px;background:#2563eb;color:#fff;border:0;cursor:pointer;font-weight:700">⚡ Research &amp; Draft</button>
+          <span id="rsGenMsg" style="font-size:12px;color:var(--muted)"></span>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+          <label style="display:inline-flex;gap:6px;align-items:center;padding:6px 12px;border-radius:8px;background:rgba(148,163,184,.14);border:1px solid rgba(148,163,184,.25);color:#e2e8f0;font-size:12px;font-weight:600;cursor:pointer">
+            📁 Upload CSV (Excel / Google Sheets export)
+            <input id="rsCsvFile" type="file" accept=".csv,text/csv" style="display:none" />
+          </label>
+          <span id="rsCsvMsg" style="font-size:12px;color:var(--muted)">Columns detected automatically: email, company, domain/website</span>
+        </div>
+        <textarea id="rsManual" rows="3" placeholder="Optional: paste specific leads (one per line: email,Company Name,domain.com). Leave blank to auto-pull verified leads." style="width:100%"></textarea>
+        <div id="rsGenLog" style="margin-top:10px;padding:10px;border-radius:8px;background:rgba(15,23,42,.7);border:1px solid rgba(148,163,184,.2);font-size:12px;color:#cbd5e1;white-space:pre-wrap;display:none"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0">3. Draft Queue (<span id="rsCount">0</span>)</h3><div id="rsFilterBar" style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="rsFiltBtn" data-f="all" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(124,92,255,.5);background:#7c5cff;color:#fff;font-size:11px;font-weight:700;cursor:pointer">All</button><button type="button" class="rsFiltBtn" data-f="pending" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(148,163,184,.25);background:transparent;color:#cbd5e1;font-size:11px;font-weight:600;cursor:pointer">Pending</button><button type="button" class="rsFiltBtn" data-f="sent" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(148,163,184,.25);background:transparent;color:#cbd5e1;font-size:11px;font-weight:600;cursor:pointer">Sent</button><button type="button" class="rsFiltBtn" data-f="skipped" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(148,163,184,.25);background:transparent;color:#cbd5e1;font-size:11px;font-weight:600;cursor:pointer">Skipped</button></div></div>
+        <div id="rsDraftsList" style="display:flex;flex-direction:column;gap:12px">
+          <div style="color:var(--muted);font-size:13px">No drafts yet. Save your Vault above and click Research &amp; Draft.</div>
+        </div>
+      </div>
+    </section>
+
     <section id="tab-credits" class="hidden">
       <div class="card">
         <h2>Pay-As-You-Go Credits</h2>
@@ -789,5 +878,544 @@ async function runReplyPipeline(){
   domEl.addEventListener('input', clearStale);
 })();
 </script>
+<script>
+(function(){
+  function rsToken(){
+    if(typeof token !== 'undefined' && token) return token;
+    const keys = ['opengtm_token','token','authToken','jwt'];
+    for(const k of keys){ const v = localStorage.getItem(k); if(v) return v; }
+    for(let i=0;i<localStorage.length;i++){
+      const k = localStorage.key(i);
+      if(k && k.toLowerCase().includes('tok')) return localStorage.getItem(k) || '';
+    }
+    return '';
+  }
+  async function rsApi(url, opts={}){
+    const headers = Object.assign({'Content-Type':'application/json'}, opts.headers || {});
+    const t = rsToken();
+    if(t) headers['Authorization'] = 'Bearer ' + t;
+    const r = await fetch(url, Object.assign({}, opts, {headers}));
+    return r.json();
+  }
+  function esc(s){ return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+  async function loadResearchVault(){
+    const data = await rsApi('/api/research/vault');
+    if(!data || !data.vault) return;
+    const v = data.vault;
+    document.getElementById('rsOfferName').value = v.offer_name || '';
+    document.getElementById('rsOfferSummary').value = v.offer_summary || '';
+    document.getElementById('rsPricing').value = v.pricing || '';
+    document.getElementById('rsProof').value = v.proof_points || '';
+    document.getElementById('rsOfferUrl').value = v.offer_url || '';
+    document.getElementById('rsBookingUrl').value = v.booking_link || '';
+    document.getElementById('rsCta').value = v.cta_line || '';
+    document.getElementById('rsSig').value = v.signature || '';
+    document.getElementById('rsNiche').value = v.niche_hint || '';
+    document.getElementById('rsGapMode').value = v.gap_mode || 'missing_blog';
+    const box = document.getElementById('rsFilesBox');
+    const files = data.available_files || [];
+    const sel = new Set(v.attachments || []);
+    if(!files.length){
+      box.innerHTML = '<span>No files yet — copy your PDF pricing guide or screenshots into <code>data/attachments/</code>.</span>';
+    } else {
+      box.innerHTML = files.map(f => '<label style="display:inline-flex;gap:8px;align-items:center;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:#e2e8f0;cursor:pointer;white-space:nowrap"><input type="checkbox" class="rsFileChk" style="width:auto!important;margin:0!important;flex:0 0 auto" value="'+esc(f)+'" '+(sel.has(f)?'checked':'')+' /><span>'+esc(f)+'</span></label>').join('');
+    }
+  }
+  async function saveResearchVault(){
+    const atts = Array.from(document.querySelectorAll('.rsFileChk:checked')).map(el => el.value);
+    const payload = {
+      offer_name: document.getElementById('rsOfferName').value,
+      offer_summary: document.getElementById('rsOfferSummary').value,
+      pricing: document.getElementById('rsPricing').value,
+      proof_points: document.getElementById('rsProof').value,
+      offer_url: document.getElementById('rsOfferUrl').value,
+      booking_link: document.getElementById('rsBookingUrl').value,
+      cta_line: document.getElementById('rsCta').value,
+      signature: document.getElementById('rsSig').value,
+      niche_hint: document.getElementById('rsNiche').value,
+      gap_mode: document.getElementById('rsGapMode').value,
+      attachments: atts,
+    };
+    const msg = document.getElementById('rsVaultMsg');
+    msg.textContent = 'Saving...';
+    const res = await rsApi('/api/research/vault', {method:'POST', body: JSON.stringify(payload)});
+    msg.textContent = res.vault ? 'Saved!' : (res.error || 'Save failed');
+  }
+  async function loadResearchDrafts(){
+    const data = await rsApi('/api/research/drafts');
+    const allRows = data.drafts || [];
+    const curF = window._rsFilter || 'all';
+    const rows = curF === 'all' ? allRows : allRows.filter(x => x.status === curF);
+    document.getElementById('rsCount').textContent = rows.length;
+    const list = document.getElementById('rsDraftsList');
+    if(!rows.length){
+      list.innerHTML = '<div style="color:var(--muted);font-size:13px">No drafts yet. Save your Vault above and click Research &amp; Draft.</div>';
+      return;
+    }
+    list.innerHTML = rows.map(d => {
+      let kws = []; let comps = [];
+      try{ kws = JSON.parse(d.keywords_json || '[]'); }catch(e){}
+      try{ comps = JSON.parse(d.competitors_json || '[]'); }catch(e){}
+      const badgeColor = d.status==='sent' ? '#16a34a' : (d.status==='approved' ? '#2563eb' : (d.status==='skipped' ? '#6b7280' : '#d97706'));
+      return '<div style="border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px;background:rgba(255,255,255,.02)" data-did="'+d.id+'">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">'
+        + '<div><strong>'+esc(d.company)+'</strong> <span style="color:var(--muted);font-size:12px">('+esc(d.to_email)+' · '+esc(d.domain)+')</span></div>'
+        + '<div style="display:flex;gap:6px;align-items:center;font-size:11px">'
+        + '<span style="padding:2px 8px;border-radius:999px;background:rgba(124,92,255,.2);color:#c4b5fd">'+(d.has_blog?'has blog':'no blog')+'</span>'
+        + '<span style="padding:2px 8px;border-radius:999px;background:'+badgeColor+';color:#fff;text-transform:uppercase;font-weight:700">'+esc(d.status)+'</span>'
+        + '</div></div>'
+        + (kws.length?'<div style="font-size:12px;color:#93c5fd;margin-bottom:4px"><b>Keywords:</b> '+kws.map(esc).join(' · ')+'</div>':'')
+        + (comps.length?'<div style="font-size:12px;color:#fca5a5;margin-bottom:8px"><b>Competitors:</b> '+comps.map(c=>esc(c.domain||c.name)).join(', ')+'</div>':'')
+        + '<input class="rsSubj" value="'+esc(d.subject)+'" style="width:100%;margin-bottom:6px" />'
+        + '<textarea class="rsBody" rows="7" style="width:100%;font-family:inherit">'+esc(d.body)+'</textarea>'
+        + '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">'
+        + '<button class="rsSaveBtn" style="padding:6px 10px;border-radius:6px;background:rgba(148,163,184,.16);color:#e2e8f0;border:0;cursor:pointer">Save</button>'
+        + '<button class="rsApproveBtn" style="padding:6px 10px;border-radius:6px;background:#2563eb;color:#fff;border:0;cursor:pointer;font-weight:600">Approve</button>'
+        + '<button class="rsSkipBtn" style="padding:6px 10px;border-radius:6px;background:rgba(107,114,128,.3);color:#e2e8f0;border:0;cursor:pointer">Skip</button>'
+        + '<button class="rsSendOneBtn" style="padding:6px 10px;border-radius:6px;background:#16a34a;color:#fff;border:0;cursor:pointer;font-weight:600">Send Now</button>'
+        + '<button class="rsDelBtn" style="padding:6px 10px;border-radius:6px;background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.35);cursor:pointer;margin-left:auto">Delete</button>'
+        + '</div></div>';
+    }).join('');
+    list.querySelectorAll('[data-did]').forEach(card => {
+      const id = Number(card.getAttribute('data-did'));
+      const getVals = () => ({id, subject: card.querySelector('.rsSubj').value, body: card.querySelector('.rsBody').value});
+      card.querySelector('.rsSaveBtn').onclick = async () => { await rsApi('/api/research/draft/update', {method:'POST', body: JSON.stringify(getVals())}); loadResearchDrafts(); };
+      card.querySelector('.rsApproveBtn').onclick = async () => { await rsApi('/api/research/draft/update', {method:'POST', body: JSON.stringify(Object.assign(getVals(), {status:'approved'}))}); loadResearchDrafts(); };
+      const delB = card.querySelector('.rsDelBtn');
+      if(delB) delB.onclick = async () => { await rsApi('/api/research/draft/delete', {method:'POST', body: JSON.stringify({id})}); loadResearchDrafts(); };
+      card.querySelector('.rsSkipBtn').onclick = async () => { await rsApi('/api/research/draft/update', {method:'POST', body: JSON.stringify({id, status:'skipped'})}); loadResearchDrafts(); };
+      card.querySelector('.rsSendOneBtn').onclick = async () => {
+        await rsApi('/api/research/draft/update', {method:'POST', body: JSON.stringify(Object.assign(getVals(), {status:'approved'}))});
+        const r = await rsApi('/api/research/send-approved', {method:'POST', body: JSON.stringify({draft_id: id})});
+        alert('Sent: ' + (r.sent||0) + ' | Queued: ' + (r.queued||0));
+        loadResearchDrafts();
+      };
+    });
+  }
+  async function generateDrafts(){
+    const btn = document.getElementById('rsGenBtn');
+    const msg = document.getElementById('rsGenMsg');
+    btn.disabled = true; btn.innerHTML = '<span class="rs-spinner"></span>Researching...';
+    msg.textContent = 'Inspecting sites, running Serper keywords/competitors, drafting via Groq...';
+    try{
+      const res = await rsApi('/api/research/generate', {
+        method:'POST',
+        body: JSON.stringify({
+          limit: Number(document.getElementById('rsLimit').value || 5),
+          niche_hint: document.getElementById('rsNiche').value,
+          gap_mode: document.getElementById('rsGapMode').value,
+          manual_targets: document.getElementById('rsManual').value,
+          auto_send: !!(document.getElementById('rsAutoSend') && document.getElementById('rsAutoSend').checked),
+        })
+      });
+      msg.textContent = 'Created: ' + (res.created||0) + ' | Skipped: ' + (res.skipped||0);
+      const logEl = document.getElementById('rsGenLog');
+      if(logEl){
+        const lines = [];
+        (res.created_items||[]).forEach(x => lines.push('CREATED  ' + x.domain + ' -> "' + x.subject + '"'));
+        (res.skipped_items||[]).forEach(x => lines.push('SKIPPED  ' + x.domain + ' (' + x.reason + ')'));
+        logEl.textContent = lines.length ? lines.join('\n') : 'No matching unemailed leads found.';
+        logEl.style.display = 'block';
+      }
+      loadResearchDrafts();
+    }catch(e){
+      msg.textContent = 'Error: ' + e.message;
+    }finally{
+      btn.disabled = false; btn.textContent = '⚡ Research & Draft';
+    }
+  }
+  async function suggestIcps(){
+    const btn = document.getElementById('rsSuggestIcpBtn');
+    const box = document.getElementById('rsIcpChips');
+    btn.disabled = true; btn.textContent = '⏳ Scanning...';
+    box.textContent = 'Analyzing your offer, URL, and proof points...';
+    try{
+      const res = await rsApi('/api/research/suggest-icps', {
+        method:'POST',
+        body: JSON.stringify({
+          offer_name: document.getElementById('rsOfferName').value,
+          offer_summary: document.getElementById('rsOfferSummary').value,
+          pricing: document.getElementById('rsPricing').value,
+          proof_points: document.getElementById('rsProof').value,
+          offer_url: document.getElementById('rsOfferUrl').value,
+        })
+      });
+      const icps = res.icps || [];
+      if(!icps.length){ box.textContent = 'No suggestions returned — check your Offer URL/summary and try again.'; return; }
+      box.innerHTML = icps.map(i => '<button type="button" class="rsIcpChip" data-q="'+esc(i.query)+'" title="'+esc(i.why)+'" style="padding:7px 12px;border-radius:999px;border:1px solid rgba(124,92,255,.4);background:rgba(15,23,42,.8);color:#e2e8f0;cursor:pointer;font-size:12px;font-weight:600">'+esc(i.label)+'</button>').join('');
+      box.querySelectorAll('.rsIcpChip').forEach(ch => {
+        ch.onclick = () => {
+          document.getElementById('rsNiche').value = ch.getAttribute('data-q');
+          box.querySelectorAll('.rsIcpChip').forEach(x => x.style.background = 'rgba(15,23,42,.8)');
+          ch.style.background = '#7c5cff';
+        };
+      });
+    }catch(e){
+      box.textContent = 'Error: ' + e.message;
+    }finally{
+      btn.disabled = false; btn.textContent = '✨ Suggest Best ICPs';
+    }
+  }
+  function wireCsvUpload(){
+    const inp = document.getElementById('rsCsvFile');
+    if(!inp) return;
+    inp.addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if(!f) return;
+      const text = await f.text();
+      const lines = text.split(/\r?\n/).filter(l => l.trim());
+      if(!lines.length) return;
+      const hdr = lines[0].toLowerCase().split(',').map(s => s.replace(/["']/g,'').trim());
+      const iEmail = hdr.findIndex(h => h.includes('email'));
+      const iComp = hdr.findIndex(h => h.includes('company') || h.includes('business') || h.includes('name'));
+      const iDom = hdr.findIndex(h => h.includes('domain') || h.includes('website') || h.includes('url'));
+      const out = [];
+      for(let i = (iEmail >= 0 ? 1 : 0); i < lines.length; i++){
+        const cols = lines[i].split(',').map(s => s.replace(/^["']|["']$/g,'').trim());
+        const em = iEmail >= 0 ? (cols[iEmail]||'') : (cols.find(c => c.includes('@')) || '');
+        if(!em || !em.includes('@')) continue;
+        let dom = iDom >= 0 ? (cols[iDom]||'') : em.split('@')[1];
+        dom = dom.replace(/^https?:\/\//i,'').split('/')[0];
+        const comp = iComp >= 0 ? (cols[iComp]||dom.split('.')[0]) : dom.split('.')[0];
+        out.push(em + ',' + comp + ',' + dom);
+      }
+      document.getElementById('rsManual').value = out.join('\n');
+      document.getElementById('rsCsvMsg').textContent = 'Loaded ' + out.length + ' leads from ' + f.name;
+    });
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const sib = document.getElementById('rsSuggestIcpBtn'); if(sib) sib.onclick = suggestIcps;
+    wireCsvUpload();
+    const sb = document.getElementById('rsSaveVaultBtn');
+    if(sb) sb.onclick = saveResearchVault;
+    const gb = document.getElementById('rsGenBtn');
+    if(gb) gb.onclick = generateDrafts;
+    const cpb = document.getElementById('rsClearPendingBtn');
+    if(cpb) cpb.onclick = async () => { if(!confirm('Delete all Pending and Skipped drafts?')) return; await rsApi('/api/research/draft/delete', {method:'POST', body: JSON.stringify({clear_pending:true})}); loadResearchDrafts(); };
+    document.querySelectorAll('.rsFiltBtn').forEach(fb => {
+      fb.onclick = () => {
+        window._rsFilter = fb.getAttribute('data-f');
+        document.querySelectorAll('.rsFiltBtn').forEach(x => { x.style.background='transparent'; x.style.color='#cbd5e1'; });
+        fb.style.background='#7c5cff'; fb.style.color='#fff';
+        loadResearchDrafts();
+      };
+    });
+    const rb = document.getElementById('rsRefreshBtn');
+    if(rb) rb.onclick = () => { loadResearchVault(); loadResearchDrafts(); };
+    const sab = document.getElementById('rsSendAllBtn');
+    if(sab) sab.onclick = async () => {
+      const r = await rsApi('/api/research/send-approved', {method:'POST', body: '{}'});
+      alert('Sent: ' + (r.sent||0) + ' | Queued: ' + (r.queued||0) + ' | Total: ' + (r.total||0));
+      loadResearchDrafts();
+    };
+    const tabBtn = document.querySelector('[data-tab="research"]');
+    if(tabBtn) tabBtn.addEventListener('click', () => { loadResearchVault(); loadResearchDrafts(); });
+  });
+})();
+</script>
+
+<style id="ogSidebarStyle">
+aside { transition: width .18s ease, padding .18s ease; position: sticky !important; top: 0 !important; height: 100vh !important; overflow-y: auto; flex-shrink: 0; }
+aside.og-collapsed { width: 68px !important; min-width: 68px !important; padding: 14px 8px !important; align-items: center; overflow: hidden; }
+aside.og-collapsed .brand-text,
+aside.og-collapsed .nav-label-txt,
+aside.og-collapsed .aside-foot-txt { display: none !important; }
+aside.og-collapsed .nav-btn { justify-content: center !important; padding: 10px !important; font-size: 18px !important; width: 46px; }
+#ogSbToggle { margin-left: auto; background: rgba(148,163,184,.14); border: 1px solid rgba(148,163,184,.25); color: #cbd5e1; border-radius: 6px; padding: 3px 7px; cursor: pointer; font-size: 12px; }
+aside.og-collapsed #ogSbToggle { display: none; }
+aside.og-collapsed .og-brand-hit { cursor: pointer; position: relative; }
+aside.og-collapsed .og-brand-hit:hover::after {
+  content: "Expand sidebar";
+  position: fixed; left: 76px; top: 18px; z-index: 9999;
+  background: #1e293b; color: #f8fafc; border: 1px solid rgba(148,163,184,.35);
+  padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0,0,0,.45);
+}
+</style>
+<script id="ogSidebarJs">
+document.addEventListener('DOMContentLoaded', () => {
+  const aside = document.querySelector('aside');
+  if(!aside) return;
+  const brand = aside.querySelector('.brand') || aside.firstElementChild;
+  if(brand){
+    brand.classList.add('og-brand-hit');
+    brand.style.display = 'flex';
+    brand.style.alignItems = 'center';
+    brand.style.gap = '8px';
+    brand.title = 'Click to toggle sidebar';
+    // Wrap text nodes inside brand
+    const spans = brand.querySelectorAll('span, div, strong, h1');
+    spans.forEach(el => { if((el.textContent||'').toLowerCase().includes('opengtm')) el.classList.add('brand-text'); });
+    const btn = document.createElement('button');
+    btn.id = 'ogSbToggle'; btn.type = 'button'; btn.textContent = '⟨'; btn.title = 'Collapse sidebar';
+    btn.onclick = (e) => { e.stopPropagation(); aside.classList.toggle('og-collapsed'); localStorage.setItem('og_sb_col', aside.classList.contains('og-collapsed')?'1':'0'); };
+    brand.appendChild(btn);
+    brand.addEventListener('click', () => {
+      if(aside.classList.contains('og-collapsed')){ aside.classList.remove('og-collapsed'); localStorage.setItem('og_sb_col','0'); }
+    });
+  }
+  // Keep only icon visible when collapsed on nav-btn
+  aside.querySelectorAll('.nav-btn').forEach(b => {
+    const raw = b.textContent.trim();
+    const parts = raw.split(/\s+/);
+    if(parts.length >= 2){
+      b.title = raw;
+      b.innerHTML = '<span>' + parts[0] + '</span><span class="nav-label-txt">' + parts.slice(1).join(' ') + '</span>';
+    }
+  });
+  const foot = aside.querySelector('.foot, .sidebar-footer');
+  if(foot) foot.classList.add('aside-foot-txt');
+  if(localStorage.getItem('og_sb_col') === '1') aside.classList.add('og-collapsed');
+});
+</script>
+
+<script id="ogVaultDockJs">
+document.addEventListener('DOMContentLoaded', () => {
+  const detailsEls = Array.from(document.querySelectorAll('#tab-pipeline details'));
+  const refineEl = detailsEls.find(el => (el.textContent || '').toLowerCase().includes('refine targeting'));
+  const researchSec = document.getElementById('tab-research');
+  if(!refineEl || !researchSec) return;
+  const vaultCard = Array.from(researchSec.querySelectorAll('.card')).find(c => (c.textContent || '').includes('1. Campaign Vault'));
+  if(!vaultCard) return;
+  const wrap = document.createElement('details');
+  wrap.id = 'ogVaultDetails';
+  wrap.style.cssText = 'margin-top:10px;margin-bottom:12px;border:1px solid rgba(124,92,255,.32);border-radius:10px;background:rgba(124,92,255,.05);padding:10px 14px;';
+  const sum = document.createElement('summary');
+  sum.style.cssText = 'cursor:pointer;font-size:13px;font-weight:700;color:#c4b5fd;list-style:disclosure-closed;outline:none;';
+  sum.textContent = '🗂️ Campaign Vault, Attachments & Smart ICP Picker (for HarkPro personalized emails)';
+  vaultCard.style.cssText = 'margin-top:12px;border:0;background:transparent;padding:0;box-shadow:none;';
+  wrap.appendChild(sum);
+  wrap.appendChild(vaultCard);
+  refineEl.parentNode.insertBefore(wrap, refineEl.nextSibling);
+  // Load vault & available attachments automatically on landing
+  // Match Refine targeting border/padding flush
+  wrap.style.cssText = 'margin:10px 0 12px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.02);padding:10px 14px;';
+  sum.style.cssText = 'cursor:pointer;font-size:13px;font-weight:600;color:#e2e8f0;outline:none;';
+});
+</script>
+
+<script id="ogSyncAndPreviewJs">
+(function(){
+  const VFIELDS = ['rsOfferName','rsPricing','rsOfferUrl','rsBookingUrl','rsNiche','rsGapMode','rsOfferSummary','rsProof','rsCta','rsSig'];
+  function saveLocalVault(){
+    const o = {};
+    VFIELDS.forEach(id => { const el = document.getElementById(id); if(el) o[id] = el.value; });
+    try{ localStorage.setItem('og_vault_backup', JSON.stringify(o)); }catch(e){}
+  }
+  function restoreLocalVault(){
+    try{
+      const raw = localStorage.getItem('og_vault_backup');
+      if(!raw) return;
+      const o = JSON.parse(raw);
+      VFIELDS.forEach(id => {
+        const el = document.getElementById(id);
+        if(el && !el.value && o[id]) el.value = o[id];
+      });
+    }catch(e){}
+  }
+  function findAutoIcpInput(){
+    return document.getElementById('icp')
+      || document.getElementById('icpInput')
+      || document.querySelector('#tab-pipeline input[placeholder*="Detected" i], #tab-pipeline input[placeholder*="Auto-detected" i], #tab-pipeline input[placeholder*="ICP" i]');
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(restoreLocalVault, 350);
+    VFIELDS.forEach(id => {
+      const el = document.getElementById(id);
+      if(el) el.addEventListener('input', saveLocalVault);
+    });
+    // Upgrade ICP chips to MULTI-SELECT and sync straight into Auto-GTM's ICP field!
+    const box = document.getElementById('rsIcpChips');
+    if(box){
+      const obs = new MutationObserver(() => {
+        box.querySelectorAll('.rsIcpChip').forEach(ch => {
+          if(ch.dataset.ogBound) return;
+          ch.dataset.ogBound = '1';
+          ch.onclick = () => {
+            ch.classList.toggle('og-sel');
+            const selected = Array.from(box.querySelectorAll('.rsIcpChip.og-sel'));
+            selected.forEach(x => x.style.background = '#7c5cff');
+            box.querySelectorAll('.rsIcpChip:not(.og-sel)').forEach(x => x.style.background = 'rgba(15,23,42,.8)');
+            const val = selected.map(x => x.textContent.trim()).join(', ');
+            const rn = document.getElementById('rsNiche');
+            if(rn) rn.value = val;
+            const autoIcp = findAutoIcpInput();
+            if(autoIcp){ autoIcp.value = val; autoIcp.dispatchEvent(new Event('input', {bubbles:true})); }
+            saveLocalVault();
+          };
+        });
+      });
+      obs.observe(box, {childList: true});
+    }
+    // Validation alert before Suggest Best ICPs
+    const sib = document.getElementById('rsSuggestIcpBtn');
+    if(sib){
+      sib.addEventListener('click', (e) => {
+        const name = (document.getElementById('rsOfferName')?.value || '').trim();
+        const url = (document.getElementById('rsOfferUrl')?.value || '').trim();
+        const sum = (document.getElementById('rsOfferSummary')?.value || '').trim();
+        if(!name && !url && !sum){
+          e.stopImmediatePropagation();
+          alert('Please enter at least your Offer URL or Offer Summary before suggesting ICPs.');
+        }
+      }, true);
+    }
+    // Dynamic live per-email preview during "Send All Approved"
+    const sab = document.getElementById('rsSendAllBtn');
+    if(sab){
+      const clone = sab.cloneNode(true);
+      sab.parentNode.replaceChild(clone, sab);
+      clone.onclick = async () => {
+        const auth = (typeof token !== 'undefined' && token) ? token : (localStorage.getItem('opengtm_token') || localStorage.getItem('token') || '');
+        const hdrs = Object.assign({'Content-Type':'application/json'}, auth ? {'Authorization':'Bearer '+auth} : {});
+        const dRes = await fetch('/api/research/drafts', {headers: hdrs}).then(r => r.json());
+        const queue = (dRes.drafts || []).filter(x => x.status === 'approved');
+        if(!queue.length){ alert('No Approved drafts yet. Approve at least one draft first (or use Auto-send hands-free).'); return; }
+        let modal = document.getElementById('ogLiveSendModal');
+        if(!modal){
+          modal = document.createElement('div');
+          modal.id = 'ogLiveSendModal';
+          modal.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,.82);display:flex;align-items:center;justify-content:center;padding:20px;';
+          modal.innerHTML = '<div style="max-width:620px;width:100%;background:#0f172a;border:1px solid rgba(148,163,184,.25);border-radius:14px;padding:20px;color:#f8fafc;">'
+            + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong id="ogLiveTitle">Sending personalized emails...</strong><span id="ogLivePct" style="font-size:12px;color:#a5b4fc">0/0</span></div>'
+            + '<div id="ogLiveTo" style="font-size:12px;color:#94a3b8;margin-bottom:10px"></div>'
+            + '<input id="ogLiveSubj" readonly style="width:100%;margin-bottom:8px;background:#1e293b;color:#fff;border:1px solid rgba(148,163,184,.2);padding:8px;border-radius:8px" />'
+            + '<textarea id="ogLiveBody" readonly rows="9" style="width:100%;background:#1e293b;color:#e2e8f0;border:1px solid rgba(148,163,184,.2);padding:10px;border-radius:8px;font-family:inherit"></textarea>'
+            + '<div style="text-align:right;margin-top:12px"><button id="ogLiveClose" style="padding:7px 14px;border-radius:8px;background:#16a34a;color:#fff;border:0;font-weight:700;cursor:pointer;display:none">Done — Close</button></div></div>';
+          document.body.appendChild(modal);
+          document.getElementById('ogLiveClose').onclick = () => { modal.style.display = 'none'; const rb = document.getElementById('rsRefreshBtn'); if(rb) rb.click(); };
+        }
+        modal.style.display = 'flex';
+        document.getElementById('ogLiveClose').style.display = 'none';
+        let sent = 0, queued = 0;
+        for(let i = 0; i < queue.length; i++){
+          const item = queue[i];
+          document.getElementById('ogLivePct').textContent = (i+1) + ' / ' + queue.length;
+          document.getElementById('ogLiveTo').textContent = 'Sending to: ' + item.to_email + ' (' + (item.company || item.domain) + ')';
+          document.getElementById('ogLiveSubj').value = item.subject || '';
+          document.getElementById('ogLiveBody').value = item.body || '';
+          const r = await fetch('/api/research/send-approved', {method:'POST', headers: hdrs, body: JSON.stringify({draft_id: item.id})}).then(x => x.json());
+          sent += (r.sent || 0); queued += (r.queued || 0);
+        }
+        document.getElementById('ogLiveTitle').textContent = 'Done! Sent: ' + sent + ' · Queued: ' + queued;
+        document.getElementById('ogLiveClose').style.display = 'inline-block';
+      };
+    }
+  });
+})();
+</script>
+
+<script id="ogAttachAndFooterFix">
+document.addEventListener('DOMContentLoaded', () => {
+  // 1) Load attachment checkboxes immediately on page load WITHOUT wiping typed Vault fields
+  async function loadAttachmentsOnly(){
+    const box = document.getElementById('rsFilesBox');
+    if(!box) return;
+    const auth = (typeof token !== 'undefined' && token) ? token : (localStorage.getItem('opengtm_token') || localStorage.getItem('token') || '');
+    const hdrs = auth ? {'Authorization':'Bearer '+auth} : {};
+    try{
+      const data = await fetch('/api/research/vault', {headers: hdrs}).then(r => r.json());
+      const files = (data && data.available_files) || [];
+      const sel = new Set((data && data.vault && data.vault.attachments) || []);
+      const esc = s => String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+      if(!files.length){
+        box.innerHTML = '<span>No files yet — copy your PDF pricing guide or screenshots into <code>data/attachments/</code>.</span>';
+      } else {
+        box.innerHTML = files.map(f => '<label style="display:inline-flex;gap:8px;align-items:center;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:#e2e8f0;cursor:pointer;white-space:nowrap"><input type="checkbox" class="rsFileChk" style="width:auto!important;margin:0!important;flex:0 0 auto" value="'+esc(f)+'" '+(sel.has(f)?'checked':'')+' /><span>'+esc(f)+'</span></label>').join('');
+      }
+    }catch(e){
+      box.textContent = 'Could not load attachments.';
+    }
+  }
+  setTimeout(loadAttachmentsOnly, 400);
+  const wd = document.getElementById('ogVaultDetails');
+  if(wd) wd.addEventListener('toggle', () => { if(wd.open) loadAttachmentsOnly(); });
+
+  // 2) Add compact Gemini-style settings + profile avatar rail for collapsed sidebar
+  const aside = document.querySelector('aside');
+  if(aside && !document.getElementById('ogCompactFoot')){
+    const lastDiv = Array.from(aside.children).find(el => (el.textContent||'').toLowerCase().includes('log out'));
+    if(lastDiv) lastDiv.classList.add('og-full-foot');
+    const compact = document.createElement('div');
+    compact.id = 'ogCompactFoot';
+    compact.style.cssText = 'display:none;flex-direction:column;align-items:center;gap:12px;margin-top:auto;padding-bottom:8px;';
+    compact.innerHTML = '<button type="button" id="ogSetIcon" title="Expand sidebar & settings" style="width:36px;height:36px;border-radius:999px;border:0;background:rgba(148,163,184,.12);color:#cbd5e1;cursor:pointer;font-size:16px">⚙️</button>'
+      + '<button type="button" id="ogProfIcon" title="Account (click to expand)" style="width:36px;height:36px;border-radius:999px;border:1px solid rgba(124,92,255,.5);background:#7c5cff;color:#fff;cursor:pointer;font-size:14px;font-weight:700">C</button>';
+    aside.appendChild(compact);
+    compact.querySelector('#ogSetIcon').onclick = () => { aside.classList.remove('og-collapsed'); localStorage.setItem('og_sb_col','0'); };
+    compact.querySelector('#ogProfIcon').onclick = () => { aside.classList.remove('og-collapsed'); localStorage.setItem('og_sb_col','0'); };
+  }
+});
+</script>
+<style id="ogCompactFootCss">
+aside.og-collapsed .og-full-foot { display: none !important; }
+aside.og-collapsed #ogCompactFoot { display: flex !important; }
+</style>
+
+<script id="ogKillOldModalJs">
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  const label = (btn.textContent || '').trim().toLowerCase();
+  if(label.includes('launch campaign') && !btn.closest('#ogLiveSendModal')){
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const qtyEl = document.getElementById('qtyInput');
+    const rsLim = document.getElementById('rsLimit');
+    const targetN = Number((qtyEl && qtyEl.value) || (rsLim && rsLim.value) || 3);
+    if(rsLim) rsLim.value = targetN;
+    const auth = (typeof token !== 'undefined' && token) ? token : (localStorage.getItem('opengtm_token') || localStorage.getItem('token') || '');
+    const hdrs = auth ? {'Authorization':'Bearer '+auth} : {};
+    try{
+      const [lRes, sRes, dRes] = await Promise.all([
+        fetch('/api/leads', {headers: hdrs}).then(r => r.json()),
+        fetch('/api/sends', {headers: hdrs}).then(r => r.json()),
+        fetch('/api/research/drafts', {headers: hdrs}).then(r => r.json()),
+      ]);
+      const used = new Set();
+      (sRes.sends || []).forEach(x => used.add((x.to_email||'').toLowerCase()));
+      (dRes.drafts || []).forEach(x => used.add((x.to_email||'').toLowerCase()));
+      const fresh = (lRes.leads || [])
+        .filter(x => x.email && x.email_verified && !used.has(x.email.toLowerCase()))
+        .slice(0, targetN);
+      const rsMan = document.getElementById('rsManual');
+      if(rsMan && fresh.length){
+        rsMan.value = fresh.map(x => {
+          const dom = (x.domain || x.email.split('@')[1] || '').replace(/^https?:\/\//i,'').split('/')[0];
+          const comp = (x.company || dom.split('.')[0]).replace(/,/g,' ');
+          return x.email + ',' + comp + ',' + dom;
+        }).join('\n');
+      }
+    }catch(err){}
+    const dqTab = document.querySelector('[data-tab="research"]');
+    if(dqTab) dqTab.click();
+    setTimeout(() => {
+      const gb = document.getElementById('rsGenBtn');
+      if(gb){ gb.scrollIntoView({behavior:'smooth', block:'center'}); gb.click(); }
+    }, 350);
+  }
+}, true);
+</script>
+
+<script id="ogApproveAllJs">
+document.addEventListener('DOMContentLoaded', () => {
+  const b = document.getElementById('rsApproveAllBtn');
+  if(!b) return;
+  b.onclick = async () => {
+    const auth = (typeof token !== 'undefined' && token) ? token : (localStorage.getItem('opengtm_token') || localStorage.getItem('token') || '');
+    const hdrs = Object.assign({'Content-Type':'application/json'}, auth ? {'Authorization':'Bearer '+auth} : {});
+    const data = await fetch('/api/research/drafts', {headers: hdrs}).then(r => r.json());
+    const pend = (data.drafts || []).filter(x => x.status === 'pending');
+    if(!pend.length){ alert('No pending drafts to approve.'); return; }
+    b.disabled = true; b.textContent = 'Approving ' + pend.length + '...';
+    for(const item of pend){
+      await fetch('/api/research/draft/update', {method:'POST', headers: hdrs, body: JSON.stringify({id: item.id, status: 'approved'})});
+    }
+    b.disabled = false; b.textContent = '✅ Approve All';
+    const rb = document.getElementById('rsRefreshBtn'); if(rb) rb.click();
+  };
+});
+</script>
+
 </body>
 </html>

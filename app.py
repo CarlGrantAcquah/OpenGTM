@@ -275,7 +275,7 @@ def personalize(tmpl, lead):
     co = raw_co.split(" - ")[0].split(" | ")[0].strip()[:40]
     title = (lead.get("title") or "").strip()
     out = tmpl
-    sender_n = SMTP_FROM.split("<")[0].strip() if (SMTP_FROM and "<" in SMTP_FROM and "opengtm" not in SMTP_FROM.lower()) else "Your Name"
+    sender_n = SMTP_FROM.split("<")[0].strip() if (SMTP_FROM and "<" in SMTP_FROM and "opengtm" not in SMTP_FROM.lower()) else "Team"
     for k, v in (("first_name", first), ("name", name), ("company", co), ("title", title), ("sender_name", sender_n)):
         out = out.replace("{{" + k + "}}", v).replace("{" + k + "}", v)
     if first.lower() in ("team", "there"):
@@ -788,7 +788,9 @@ def next_smtp_account():
 
 from email.message import EmailMessage
 
-def send_email(to_email, subject, body, uid):
+import harkpro_engine as _hp
+
+def send_email(to_email, subject, body, uid, attachments=None):
     """Send UTF-8 email via SMTP with multi-account round-robin. Falls back to outbox."""
     acct = next_smtp_account()
     if not acct:
@@ -803,6 +805,14 @@ def send_email(to_email, subject, body, uid):
         msg["To"] = to_email
         msg["Subject"] = subject
         msg.set_content(body, charset="utf-8")
+        if attachments:
+            import mimetypes
+            for fpath in attachments:
+                if fpath and os.path.isfile(fpath):
+                    ctype, _ = mimetypes.guess_type(fpath)
+                    maintype, subtype = (ctype or "application/octet-stream").split("/", 1)
+                    with open(fpath, "rb") as af:
+                        msg.add_attachment(af.read(), maintype=maintype, subtype=subtype, filename=os.path.basename(fpath))
         with smtplib.SMTP(SMTP_HOST or "smtp.gmail.com", int(SMTP_PORT or 587), timeout=15) as s:
             s.ehlo()
             s.starttls()
@@ -893,6 +903,24 @@ class H(BaseHTTPRequestHandler):
             with db() as c:
                 sends = [dict(r) for r in c.execute("SELECT to_email, subject, channel, status, created_at FROM sends WHERE user_id=? ORDER BY created_at DESC", (uid,)).fetchall()]
             return self.send_json(200, {"sends": sends})
+        if p == "/api/research/vault":
+            uid = self.need_user()
+            if not uid:
+                return self.send_json(401, {"error": "not authenticated"})
+            files = []
+            if _hp.ATTACH_DIR.exists():
+                files = sorted([f.name for f in _hp.ATTACH_DIR.iterdir() if f.is_file() and not f.name.startswith(".")])
+            return self.send_json(200, {"vault": _hp.get_vault(uid), "available_files": files})
+        if p == "/api/research/drafts":
+            uid = self.need_user()
+            if not uid:
+                return self.send_json(401, {"error": "not authenticated"})
+            _hp.ensure_harkpro_schema()
+            with db() as c:
+                rows = [dict(r) for r in c.execute(
+                    "SELECT * FROM research_drafts WHERE user_id=? ORDER BY id DESC LIMIT 200", (uid,)
+                ).fetchall()]
+            return self.send_json(200, {"drafts": rows})
         if p == "/api/reply-facts":
             uid = self.need_user()
             if not uid:
@@ -920,6 +948,177 @@ class H(BaseHTTPRequestHandler):
         p = self.path
         d = self.read_body()
 
+        if p == "/api/research/vault":
+            uid = self.need_user()
+            if not uid:
+                return self.send_json(401, {"error": "not authenticated"})
+            saved = _hp.save_vault(uid, d)
+            return self.send_json(200, {"vault": saved})
+        if p == "/api/research/suggest-icps":
+            uid = self.need_user()
+            if not uid:
+                return self.send_json(401, {"error": "not authenticated"})
+            vault = _hp.get_vault(uid)
+            for k in ("offer_name", "offer_summary", "pricing", "proof_points", "offer_url"):
+                if d.get(k):
+                    vault[k] = str(d.get(k)).strip()
+            icps = _hp.suggest_icps(vault, llm_text, extract_json)
+            return self.send_json(200, {"icps": icps})
+        if p == "/api/research/generate":
+            uid = self.need_user()
+            if not uid:
+                return self.send_json(401, {"error": "not authenticated"})
+            _hp.ensure_harkpro_schema()
+            vault = _hp.get_vault(uid)
+            limit = max(1, min(100, int(d.get("limit") or 10)))
+            niche = (d.get("niche_hint") or vault.get("niche_hint") or "").strip()
+            gap_mode = (d.get("gap_mode") or vault.get("gap_mode") or "missing_blog").strip()
+            serper_keys = _collect_keys("SERPER_API_KEY", "SERPER_API_KEYS")
+            targets = []
+            manual_raw = (d.get("manual_targets") or "").strip()
+            if manual_raw:
+                for line in manual_raw.splitlines():
+                    parts = [x.strip() for x in line.split(",")]
+                    if len(parts) >= 3:
+                        targets.append({"email": parts[0], "company": parts[1], "domain": parts[2]})
+                    elif len(parts) == 2:
+                        targets.append({"email": parts[0], "company": parts[1].split(".")[0].title(), "domain": parts[1]})
+            else:
+                with db() as c:
+                    already = {r["to_email"].lower() for r in c.execute(
+                        "SELECT to_email FROM research_drafts WHERE user_id=?", (uid,)
+                    ).fetchall()}
+                    already |= {r["to_email"].lower() for r in c.execute(
+                        "SELECT to_email FROM sends WHERE user_id=?", (uid,)
+                    ).fetchall()}
+                    cols = {r[1] for r in c.execute("PRAGMA table_info(leads)").fetchall()}
+                    sel_cols = ["email"] + [k for k in ("company", "domain") if k in cols]
+                    qrows = [dict(r) for r in c.execute(
+                        f"SELECT {', '.join(sel_cols)} FROM leads WHERE user_id=? AND email_verified=1 ORDER BY id DESC LIMIT 400",
+                        (uid,)
+                    ).fetchall()]
+                for r in qrows:
+                    em = (r["email"] or "").strip()
+                    if not em or em.lower() in already:
+                        continue
+                    dom = ((r.get("domain") if isinstance(r, dict) else "") or (em.split("@")[1] if "@" in em else "")).strip()
+                    if not dom:
+                        continue
+                    comp = _hp.clean_company_name((r.get("company") if isinstance(r, dict) else r["company"]), dom)
+                    targets.append({"email": em, "company": comp, "domain": dom})
+                    if len(targets) >= limit * 5:
+                        break
+            created = []
+            skipped = []
+            for t in targets:
+                if len(created) >= limit:
+                    break
+                site = _hp.inspect_site(t["domain"])
+                if not site.get("ok"):
+                    skipped.append({"domain": t["domain"], "reason": site.get("error", "unreachable")})
+                    continue
+                bstat = site.get("blog_status", "active" if site.get("has_blog") else "missing")
+                if gap_mode == "missing_blog" and site.get("has_blog"):
+                    skipped.append({"domain": t["domain"], "reason": f"has_blog ({bstat}: {site.get('blog_evidence')})"})
+                    continue
+                if gap_mode == "missing_or_stale" and bstat == "active":
+                    skipped.append({"domain": t["domain"], "reason": f"active_blog ({site.get('blog_latest_date')})"})
+                    continue
+                kw = _hp.research_keywords_and_competitors(site, niche, serper_keys)
+                prompt = _hp.build_draft_prompt(t["company"], t["email"], vault, site, kw)
+                parsed = None
+                for _attempt in range(3):
+                    raw = llm_text(prompt)
+                    if raw:
+                        parsed = _hp.parse_draft_json(raw, f"Quick idea for {t['company']}")
+                        if parsed and parsed.get("body"):
+                            break
+                    time.sleep(2)
+                if not parsed:
+                    skipped.append({"domain": t["domain"], "reason": "llm_timeout"})
+                    continue
+                atts = [str(_hp.ATTACH_DIR / os.path.basename(a)) for a in vault.get("attachments", []) if os.path.isfile(_hp.ATTACH_DIR / os.path.basename(a))]
+                with _lock, db() as c:
+                    cur = c.execute("""INSERT INTO research_drafts(
+                        user_id, to_email, company, domain, has_blog, blog_evidence, fit_score,
+                        site_summary, keywords_json, competitors_json, subject, body, attachments_json, status
+                    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (
+                        uid, t["email"], t["company"], site.get("domain", t["domain"]),
+                        1 if site.get("has_blog") else 0, site.get("blog_evidence", ""),
+                        90 if not site.get("has_blog") else 60,
+                        site.get("title", "")[:200],
+                        json.dumps(kw.get("keywords", [])),
+                        json.dumps(kw.get("competitors", [])),
+                        (parsed.get("subject") or "").strip(),
+                        (parsed.get("body") or "").strip(),
+                        json.dumps(atts),
+                        "sent" if d.get("auto_send") else "pending",
+                    ))
+                    new_id = cur.lastrowid
+                if d.get("auto_send"):
+                    ch = send_email(t["email"], (parsed.get("subject") or "").strip(), (parsed.get("body") or "").strip(), uid, attachments=atts)
+                    with _lock, db() as c:
+                        c.execute("INSERT INTO sends(user_id, to_email, subject, channel, status) VALUES(?,?,?,?,?)",
+                                  (uid, t["email"], (parsed.get("subject") or "").strip(), ch, "sent" if ch == "smtp" else "queued"))
+                        c.execute("UPDATE research_drafts SET sent_at=CURRENT_TIMESTAMP WHERE id=?", (new_id,))
+                created.append({"id": new_id, "email": t["email"], "domain": site.get("domain", t["domain"]), "subject": (parsed.get("subject") or "").strip(), "auto_sent": bool(d.get("auto_send"))})
+                time.sleep(1.5)
+            return self.send_json(200, {"created": len(created), "skipped": len(skipped), "created_items": created, "skipped_items": skipped})
+        if p == "/api/research/draft/delete":
+            uid = self.need_user()
+            if not uid:
+                return self.send_json(401, {"error": "not authenticated"})
+            with _lock, db() as c:
+                if d.get("clear_pending"):
+                    cur = c.execute("DELETE FROM research_drafts WHERE user_id=? AND status IN ('pending','skipped')", (uid,))
+                    return self.send_json(200, {"deleted": cur.rowcount})
+                did = int(d.get("id") or 0)
+                cur = c.execute("DELETE FROM research_drafts WHERE user_id=? AND id=?", (uid, did))
+                return self.send_json(200, {"deleted": cur.rowcount})
+        if p == "/api/research/draft/update":
+            uid = self.need_user()
+            if not uid:
+                return self.send_json(401, {"error": "not authenticated"})
+            did = int(d.get("id") or 0)
+            status = (d.get("status") or "").strip()
+            with _lock, db() as c:
+                if "subject" in d or "body" in d:
+                    c.execute("UPDATE research_drafts SET subject=?, body=? WHERE id=? AND user_id=?",
+                              (str(d.get("subject") or ""), str(d.get("body") or ""), did, uid))
+                if status in ("pending", "approved", "skipped"):
+                    c.execute("UPDATE research_drafts SET status=? WHERE id=? AND user_id=?", (status, did, uid))
+            return self.send_json(200, {"ok": True})
+        if p == "/api/research/send-approved":
+            uid = self.need_user()
+            if not uid:
+                return self.send_json(401, {"error": "not authenticated"})
+            did = d.get("draft_id")
+            with db() as c:
+                if did:
+                    rows = [dict(r) for r in c.execute(
+                        "SELECT * FROM research_drafts WHERE user_id=? AND id=? AND status IN ('approved','pending')", (uid, int(did))
+                    ).fetchall()]
+                else:
+                    rows = [dict(r) for r in c.execute(
+                        "SELECT * FROM research_drafts WHERE user_id=? AND status='approved' ORDER BY id ASC LIMIT 100", (uid,)
+                    ).fetchall()]
+            sent_cnt = 0
+            queued_cnt = 0
+            for r in rows:
+                try:
+                    atts = json.loads(r.get("attachments_json") or "[]")
+                except Exception:
+                    atts = []
+                ch = send_email(r["to_email"], r["subject"], r["body"], uid, attachments=atts)
+                with _lock, db() as c:
+                    c.execute("INSERT INTO sends(user_id, to_email, subject, channel, status) VALUES(?,?,?,?,?)",
+                              (uid, r["to_email"], r["subject"], ch, "sent" if ch == "smtp" else "queued"))
+                    c.execute("UPDATE research_drafts SET status='sent', sent_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=?", (r["id"], uid))
+                if ch == "smtp":
+                    sent_cnt += 1
+                else:
+                    queued_cnt += 1
+            return self.send_json(200, {"sent": sent_cnt, "queued": queued_cnt, "total": len(rows)})
         if p == "/api/auth/signup":
             email = (d.get("email") or "").strip().lower()
             password = d.get("password") or ""
@@ -1494,9 +1693,9 @@ def generate_reply_draft(reply_id, user_id):
     facts = get_reply_facts(user_id)
     prospect_msg = _strip_quoted_reply(r["body"] or "")
     sender_from = os.environ.get("SMTP_FROM", "")
-    sender_name = sender_from.split("<")[0].strip() if "<" in sender_from else "Your Name"
+    sender_name = sender_from.split("<")[0].strip() if "<" in sender_from else "Team"
     if not sender_name or "opengtm" in sender_name.lower():
-        sender_name = "Your Name"
+        sender_name = "Carl Grant"
 
     vault_block = (
         f"Offer summary: {facts['offer_summary'] or '(NOT PROVIDED)'}\n"
@@ -1665,7 +1864,7 @@ def run_day5_followups(user_id, days=5, limit=25):
     user = os.environ.get("SMTP_USER", "").strip()
     pw = os.environ.get("SMTP_PASS", "").strip()
     sender = os.environ.get("SMTP_FROM", user)
-    sender_name = sender.split("<")[0].strip() if "<" in sender else "Your Name"
+    sender_name = sender.split("<")[0].strip() if "<" in sender else "Team"
     if not user or not pw:
         return {"ok": False, "error": "SMTP credentials missing", "sent": 0}
 
