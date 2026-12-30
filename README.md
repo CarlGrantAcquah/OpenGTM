@@ -43,3 +43,11 @@ Personal `@gmail.com` accounts allow up to 500 emails/day total, but cold outrea
 
 ## License
 MIT License — see `LICENSE`.
+
+## New in v1.2.0 — HarkPro Research Mode
+- **Zero-Token Website Audit (`harkpro_engine.py`):** Checks each prospect's site for `missing`, `stale` (>90 days), or `active` blog/content sections before spending an AI call.
+- **Live Keyword & Competitor Research:** Uses 1 compact Serper call per qualified lead to pull up to 3 real buyer-intent search queries and 3 real ranking competitors.
+- **Campaign Vault & File Attachments:** Drop your PDF one-pager or proof screenshots into `data/attachments/` and toggle them directly from the home screen dropdown.
+- **Smart ICP Picker (Multi-Select):** Generates 4 buyer-only ICP chips anchored to your offer and proof case study (never polluted with your own service keywords).
+- **Hands-Free Autopilot + Draft Queue:** Auto-send toggle enabled by default, 1-click **Approve All**, **Clear Pending**, per-draft **Delete**, status filters (`All / Pending / Sent / Skipped`), CSV upload (Excel / Google Sheets exports), and live per-email sending preview.
+- **Verified-Lead Caching & Unified Sidebar:** Unused verified leads stay cached in SQLite for faster repeat runs, and the sticky sidebar collapses to a compact icon rail.
