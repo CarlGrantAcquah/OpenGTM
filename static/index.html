@@ -1517,6 +1517,13 @@ document.addEventListener('DOMContentLoaded', () => {
 (function() {
   let isSendingBatch = false;
   let lastPendingCount = 0;
+  function ogHeaders() {
+    var h = { "Content-Type": "application/json" };
+    var tok = localStorage.getItem("opengtm_token") || localStorage.getItem("opengtm_token") || localStorage.getItem("token") || localStorage.getItem("og_token") || "";
+    if (tok) h["Authorization"] = "Bearer " + tok;
+    return h;
+  }
+
 
   function getCards() {
     const list = document.getElementById("rsDraftsList");
@@ -1572,7 +1579,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
           await fetch("/api/research/draft/update", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: ogHeaders(), credentials: "same-origin",
             body: JSON.stringify({
               id: Number(cur.id) || cur.id,
               subject: cur.subj ? cur.subj.value : "",
@@ -1682,7 +1689,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // 1. Save latest edits & approve only this draft
         await fetch("/api/research/draft/update", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: ogHeaders(), credentials: "same-origin",
           body: JSON.stringify({
             id: Number(meta.id) || meta.id,
             subject: meta.subj ? meta.subj.value : "",
@@ -1693,8 +1700,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // 2. Send only this single draft via existing /api/research/send-approved
         const resp = await fetch("/api/research/send-approved", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: Number(meta.id) || meta.id })
+          headers: ogHeaders(), credentials: "same-origin",
+          body: JSON.stringify({ draft_id: Number(meta.id) || meta.id })
         });
         const data = await resp.json().catch(function() { return {}; });
         ok = resp.ok && (data.sent > 0 || data.ok === true);
