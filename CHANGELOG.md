@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.2.1 — 2026-12-31
+### 2-Stage Visual Review & Animated Send All
+- **Human-in-the-Loop Draft Queue:** Research now populates editable cards in **Pending** by default (`Auto-send hands-free` unchecked) so you can inspect and tweak every personalized subject line and body before anything leaves your inbox.
+- **Zero Button Clutter + Silent Auto-Save:** Replaced per-card `Save`, `Approve`, `Skip`, and `Send Now` buttons with silent debounced auto-save on edit (`Saved ✓`) and a single `Delete` button per card.
+- **One-Click Animated `Send All (X)`:** Replaces the old `Approve All` / `Send All Approved` workflow with one primary button showing a live spinning loader (`Sending 1/X...`), per-email recipient status, and smooth slide/fade removal as each message is confirmed sent over SMTP.
+- **Single-Draft Sending & Auth Reliability:** Fixed `data-did` card lookup and auth headers (`Authorization: Bearer` + `credentials: same-origin`) so edits and sequential single-draft sends (`draft_id`) execute reliably against `/api/research/send-approved`.
+- **Smart Button State & Clean Status Flow:** `Research & Draft` dims to `↻ Re-Research` when pending drafts are ready to send and resets once the queue clears.
+- **Optional Hands-Free Mode:** Re-checking `Auto-send hands-free` still works seamlessly, now pausing briefly so you see the drafted queue before animating each send out into **Sent**.
+
 ## v1.2.0 — HarkPro Research Mode, Smart ICP Picker & Unified UI
 - **HarkPro Research Engine (`harkpro_engine.py`)**: Zero-token website audit (`missing` / `stale` / `active` blog freshness check), 1-call Serper live buyer-intent keyword + ranking competitor research, and single-shot grounded email drafting (zero hallucinated stats or pricing).
 - **Campaign Vault & File Attachments**: Store offer, pricing, proof points, CTA, signature, and attachable PDF/image proof files from `data/attachments/` directly on the home screen.

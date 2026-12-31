@@ -1479,6 +1479,12 @@ document.addEventListener('DOMContentLoaded', () => {
     transition: transform .15s ease, opacity .15s ease;
   }
   #ogSendAllPrimary:hover:not(:disabled) { transform: translateY(-1px); }
+  .og-btn-spin {
+    display: inline-block; width: 13px; height: 13px; margin-right: 7px;
+    border: 2px solid rgba(255,255,255,.35); border-top-color: #fff;
+    border-radius: 50%; animation: ogSpin .7s linear infinite; vertical-align: -2px;
+  }
+  @keyframes ogSpin { to { transform: rotate(360deg); } }
   #ogSendAllPrimary:disabled { opacity: 0.55; cursor: not-allowed; }
   #ogSendStatus {
     font-size: 12.5px;
@@ -1680,6 +1686,7 @@ document.addEventListener('DOMContentLoaded', () => {
     for (let i = 0; i < cards.length; i++) {
       const card = cards[i];
       const meta = getCardMeta(card);
+      btn.innerHTML = '<span class="og-btn-spin"></span>Sending ' + (i + 1) + "/" + cards.length + "...";
       status.textContent = "Sending " + (i + 1) + "/" + cards.length + (meta.email ? " → " + meta.email : "") + "...";
       card.classList.add("og-card-sending");
 

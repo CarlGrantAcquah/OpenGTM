@@ -51,3 +51,9 @@ MIT License — see `LICENSE`.
 - **Smart ICP Picker (Multi-Select):** Generates 4 buyer-only ICP chips anchored to your offer and proof case study (never polluted with your own service keywords).
 - **Hands-Free Autopilot + Draft Queue:** Auto-send toggle enabled by default, 1-click **Approve All**, **Clear Pending**, per-draft **Delete**, status filters (`All / Pending / Sent / Skipped`), CSV upload (Excel / Google Sheets exports), and live per-email sending preview.
 - **Verified-Lead Caching & Unified Sidebar:** Unused verified leads stay cached in SQLite for faster repeat runs, and the sticky sidebar collapses to a compact icon rail.
+
+### How Draft Queue Runs (v1.2.1)
+1. **Research & Review:** Run **Auto-GTM** (or paste/upload a CSV in **Draft Queue** and click **Research & Draft**). Qualified leads populate as editable cards under **Pending**.
+2. **Edit Silently:** Tweak any subject line or email body inline — edits auto-save automatically (`Saved ✓`), with no extra `Save` or `Approve` buttons per card.
+3. **One-Click Animated Send:** Click **`Send All (X)`** once. OpenGTM shows a live spinner and recipient status while sending each email over SMTP with your selected attachments, smoothly fading each card out into **Sent** as it completes.
+4. **Optional Hands-Free Mode:** Check **Auto-send hands-free** if you want the queue to auto-send right after research finishes.
