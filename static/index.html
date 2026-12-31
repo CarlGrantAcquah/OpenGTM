@@ -1418,5 +1418,27 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 
+<script id="ogPersistAllInputs">
+document.addEventListener('DOMContentLoaded', () => {
+  const fields = Array.from(document.querySelectorAll('#tab-pipeline input[id], #tab-pipeline textarea[id], #tab-pipeline select[id]'));
+  fields.forEach(el => {
+    const key = 'og_p_' + el.id;
+    try{
+      const saved = localStorage.getItem(key);
+      if(saved !== null && !el.value) el.value = saved;
+    }catch(e){}
+    const save = () => { try{ localStorage.setItem(key, el.value); }catch(e){} };
+    el.addEventListener('input', save);
+    el.addEventListener('change', save);
+  });
+  // Auto-select Pending filter in Draft Queue if no filter set yet? Keep All so Sent is visible too.
+});
+</script>
+<style id="ogCleanStepBar">
+/* Clean up any stray progress bar line peeking under step cards when idle */
+#tab-pipeline .steps + *, #tab-pipeline .progress { overflow: hidden; }
+#tab-pipeline .progress-bar, #tab-pipeline .prog-fill { border-radius: 999px; }
+</style>
+
 </body>
 </html>

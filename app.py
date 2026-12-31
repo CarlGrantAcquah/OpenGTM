@@ -972,7 +972,9 @@ class H(BaseHTTPRequestHandler):
             vault = _hp.get_vault(uid)
             limit = max(1, min(100, int(d.get("limit") or 10)))
             niche = (d.get("niche_hint") or vault.get("niche_hint") or "").strip()
-            gap_mode = (d.get("gap_mode") or vault.get("gap_mode") or "missing_blog").strip()
+            gap_mode = (d.get("gap_mode") or vault.get("gap_mode") or "missing_or_stale").strip()
+            if gap_mode == "missing_blog":
+                gap_mode = "missing_or_stale"
             serper_keys = _collect_keys("SERPER_API_KEY", "SERPER_API_KEYS")
             targets = []
             manual_raw = (d.get("manual_targets") or "").strip()
