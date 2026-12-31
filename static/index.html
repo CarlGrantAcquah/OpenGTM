@@ -332,7 +332,7 @@
           <input id="rsBookingUrl" placeholder="Booking Link (optional)" />
           <input id="rsNiche" placeholder="Niche hint for Serper (e.g. Benin Togo Ghana heritage tour)" />
           <select id="rsGapMode">
-            <option value="missing_or_stale">Missing OR stale blog (&gt;90 days — recommended)</option>
+            <option value="missing_or_stale" selected>Missing OR stale blog (&gt;90 days — recommended)</option>
             <option value="missing_blog">Only sites missing a blog</option>
             <option value="any">Draft for any reachable site</option>
           </select>
@@ -911,7 +911,7 @@ async function runReplyPipeline(){
     document.getElementById('rsCta').value = v.cta_line || '';
     document.getElementById('rsSig').value = v.signature || '';
     document.getElementById('rsNiche').value = v.niche_hint || '';
-    document.getElementById('rsGapMode').value = v.gap_mode || 'missing_blog';
+    document.getElementById('rsGapMode').value = v.gap_mode || 'missing_or_stale';
     const box = document.getElementById('rsFilesBox');
     const files = data.available_files || [];
     const sel = new Set(v.attachments || []);
@@ -962,6 +962,7 @@ async function runReplyPipeline(){
         + '<div><strong>'+esc(d.company)+'</strong> <span style="color:var(--muted);font-size:12px">('+esc(d.to_email)+' · '+esc(d.domain)+')</span></div>'
         + '<div style="display:flex;gap:6px;align-items:center;font-size:11px">'
         + '<span style="padding:2px 8px;border-radius:999px;background:rgba(124,92,255,.2);color:#c4b5fd">'+(d.has_blog?'has blog':'no blog')+'</span>'
+        + '<span style="padding:2px 8px;border-radius:999px;background:'+((d.created_at && (Date.now() - Date.parse(d.created_at.replace(' ','T')+'Z')) < 1800000)?'rgba(34,197,94,.2)':'rgba(148,163,184,.18)')+';color:'+((d.created_at && (Date.now() - Date.parse(d.created_at.replace(' ','T')+'Z')) < 1800000)?'#86efac':'#cbd5e1')+';font-weight:700">'+((d.created_at && (Date.now() - Date.parse(d.created_at.replace(' ','T')+'Z')) < 1800000)?'NEW':'PREVIOUS')+'</span>'
         + '<span style="padding:2px 8px;border-radius:999px;background:'+badgeColor+';color:#fff;text-transform:uppercase;font-weight:700">'+esc(d.status)+'</span>'
         + '</div></div>'
         + (kws.length?'<div style="font-size:12px;color:#93c5fd;margin-bottom:4px"><b>Keywords:</b> '+kws.map(esc).join(' · ')+'</div>':'')

@@ -813,7 +813,7 @@ def send_email(to_email, subject, body, uid, attachments=None):
                     maintype, subtype = (ctype or "application/octet-stream").split("/", 1)
                     with open(fpath, "rb") as af:
                         msg.add_attachment(af.read(), maintype=maintype, subtype=subtype, filename=os.path.basename(fpath))
-        with smtplib.SMTP(SMTP_HOST or "smtp.gmail.com", int(SMTP_PORT or 587), timeout=15) as s:
+        with smtplib.SMTP(SMTP_HOST or "smtp.gmail.com", int(SMTP_PORT or 587), timeout=60) as s:
             s.ehlo()
             s.starttls()
             s.ehlo()
@@ -1822,11 +1822,11 @@ def send_reply_email(reply_id, user_id, body_override=None):
     msg.set_content(body)
 
     if port == 465:
-        with smtplib.SMTP_SSL(host, port, timeout=15) as s:
+        with smtplib.SMTP_SSL(host, port, timeout=60) as s:
             s.login(user, pw)
             s.send_message(msg)
     else:
-        with smtplib.SMTP(host, port, timeout=15) as s:
+        with smtplib.SMTP(host, port, timeout=60) as s:
             s.starttls()
             s.login(user, pw)
             s.send_message(msg)
@@ -1890,11 +1890,11 @@ def run_day5_followups(user_id, days=5, limit=25):
             msg["To"] = to_em
             msg.set_content(body)
             if port == 465:
-                with smtplib.SMTP_SSL(host, port, timeout=15) as s:
+                with smtplib.SMTP_SSL(host, port, timeout=60) as s:
                     s.login(user, pw)
                     s.send_message(msg)
             else:
-                with smtplib.SMTP(host, port, timeout=15) as s:
+                with smtplib.SMTP(host, port, timeout=60) as s:
                     s.starttls()
                     s.login(user, pw)
                     s.send_message(msg)
