@@ -947,6 +947,12 @@ async function runReplyPipeline(){
     const curF = window._rsFilter || 'all';
     const rows = curF === 'all' ? allRows : allRows.filter(x => x.status === curF);
     document.getElementById('rsCount').textContent = rows.length;
+    const pendCnt = allRows.filter(x => x.status === 'pending').length;
+    const appCnt = allRows.filter(x => x.status === 'approved').length;
+    const apAllEl = document.getElementById('rsApproveAllBtn');
+    const sdAllEl = document.getElementById('rsSendAllBtn');
+    if(apAllEl) apAllEl.style.display = pendCnt > 0 ? 'inline-block' : 'none';
+    if(sdAllEl) sdAllEl.style.display = appCnt > 0 ? 'inline-block' : 'none';
     const list = document.getElementById('rsDraftsList');
     if(!rows.length){
       list.innerHTML = '<div style="color:var(--muted);font-size:13px">No drafts yet. Save your Vault above and click Research &amp; Draft.</div>';
@@ -1009,7 +1015,10 @@ async function runReplyPipeline(){
           auto_send: !!(document.getElementById('rsAutoSend') && document.getElementById('rsAutoSend').checked),
         })
       });
-      msg.textContent = 'Created: ' + (res.created||0) + ' | Skipped: ' + (res.skipped||0);
+      const sentN = (res.created_items||[]).filter(x => x.auto_sent).length;
+      msg.textContent = sentN > 0
+        ? ('✅ Researched & sent hands-free: ' + sentN + ' | Skipped: ' + (res.skipped||0))
+        : ('Created: ' + (res.created||0) + ' | Skipped: ' + (res.skipped||0));
       const logEl = document.getElementById('rsGenLog');
       if(logEl){
         const lines = [];
