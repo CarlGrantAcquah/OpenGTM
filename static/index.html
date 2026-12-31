@@ -1450,5 +1450,270 @@ document.addEventListener('DOMContentLoaded', () => {
 #tab-pipeline .progress-bar, #tab-pipeline .prog-fill { border-radius: 999px; }
 </style>
 
+<!-- OPENGMT_V121_START -->
+<style>
+  /* Declutter per-card actions: edit inline + auto-save silently, only keep Delete/Remove */
+  .rsSaveBtn, .rsApproveBtn, .rsSkipBtn, .rsSendOneBtn { display: none !important; }
+  /* Hide old multi-button Approve All / Send All Approved bar clutter */
+  #rsApproveAllBtn, #rsSendAllBtn { display: none !important; }
+
+  #ogSendAllBar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 10px 0 4px 0;
+  }
+  #ogSendAllPrimary {
+    background: linear-gradient(135deg, #16a34a, #15803d);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 9px 18px;
+    font-weight: 700;
+    font-size: 13.5px;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(22, 163, 74, 0.25);
+    transition: transform .15s ease, opacity .15s ease;
+  }
+  #ogSendAllPrimary:hover:not(:disabled) { transform: translateY(-1px); }
+  #ogSendAllPrimary:disabled { opacity: 0.55; cursor: not-allowed; }
+  #ogSendStatus {
+    font-size: 12.5px;
+    color: #cbd5e1;
+    font-weight: 500;
+  }
+  .og-autosave-pill {
+    font-size: 11px;
+    color: #86efac;
+    margin-left: 8px;
+    opacity: 0;
+    transition: opacity .25s ease;
+  }
+  .og-autosave-pill.show { opacity: 1; }
+  .og-card-sending {
+    outline: 2px solid rgba(34, 197, 94, 0.65) !important;
+    transition: outline .2s ease;
+  }
+  .og-card-fadeout {
+    opacity: 0 !important;
+    transform: translateX(28px) scale(0.98) !important;
+    max-height: 0 !important;
+    margin: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    overflow: hidden !important;
+    transition: all 0.42s ease !important;
+  }
+  .og-card-err {
+    margin-top: 6px;
+    font-size: 12px;
+    color: #fca5a5;
+  }
+</style>
+<script>
+(function() {
+  // Default Auto-send hands-free to OFF so user always reviews drafts first
+  window.addEventListener("DOMContentLoaded", function() {
+    const autoBox = document.getElementById("rsAutoSend");
+    if (autoBox && localStorage.getItem("og_v121_autosend_set") !== "1") {
+      autoBox.checked = false;
+      localStorage.setItem("og_p_rsAutoSend", "false");
+    }
+    if (autoBox) {
+      autoBox.addEventListener("change", function() {
+        localStorage.setItem("og_v121_autosend_set", "1");
+      });
+    }
+  });
+
+  function getCardFields(card) {
+    const subj = card.querySelector("input[type='text'], input.rsSubj, input");
+    const body = card.querySelector("textarea");
+    const delBtn = card.querySelector(".rsDeleteBtn, button[data-id]");
+    const id = card.getAttribute("data-id") || (delBtn && delBtn.getAttribute("data-id")) || "";
+    const text = card.textContent || "";
+    const emailMatch = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+    return {
+      id: id,
+      email: emailMatch ? emailMatch[0] : "",
+      subjectEl: subj,
+      bodyEl: body
+    };
+  }
+
+  function isPendingCard(card) {
+    if (!card || card.classList.contains("og-card-fadeout")) return false;
+    const t = (card.textContent || "").toUpperCase();
+    // Skip cards already marked SENT or SKIPPED
+    if (t.includes("SENT") && !card.querySelector(".rsSendOneBtn")) return false;
+    return !!card.querySelector("textarea");
+  }
+
+  function getPendingCards() {
+    const root = document.getElementById("rsDrafts") || document;
+    const candidates = Array.from(root.querySelectorAll("[data-id], .rs-card, .draft-card"));
+    const cards = candidates.length
+      ? candidates
+      : Array.from(root.querySelectorAll("div")).filter(function(el) {
+          return el.querySelector("textarea") && el.parentElement === root;
+        });
+    return cards.filter(isPendingCard);
+  }
+
+  function ensureAutoSave(card) {
+    if (card.dataset.ogAutosaveBound === "1") return;
+    card.dataset.ogAutosaveBound = "1";
+    const info = getCardFields(card);
+    if (!info.subjectEl && !info.bodyEl) return;
+
+    const pill = document.createElement("span");
+    pill.className = "og-autosave-pill";
+    pill.textContent = "Saved ✓";
+    const header = card.firstElementChild || card;
+    header.appendChild(pill);
+
+    let timer = null;
+    function scheduleSave() {
+      clearTimeout(timer);
+      timer = setTimeout(async function() {
+        const cur = getCardFields(card);
+        if (!cur.id) return;
+        try {
+          await fetch("/api/research/draft/update", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              id: Number(cur.id) || cur.id,
+              subject: cur.subjectEl ? cur.subjectEl.value : "",
+              body: cur.bodyEl ? cur.bodyEl.value : ""
+            })
+          });
+          pill.classList.add("show");
+          setTimeout(function() { pill.classList.remove("show"); }, 1200);
+        } catch (e) {}
+      }, 500);
+    }
+
+    if (info.subjectEl) info.subjectEl.addEventListener("input", scheduleSave);
+    if (info.bodyEl) info.bodyEl.addEventListener("input", scheduleSave);
+  }
+
+  function ensureSendAllBar() {
+    const draftsWrap = document.getElementById("rsDrafts");
+    if (!draftsWrap) return;
+
+    let bar = document.getElementById("ogSendAllBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "ogSendAllBar";
+      bar.innerHTML =
+        '<button id="ogSendAllPrimary" type="button">🚀 Send All (0)</button>' +
+        '<span id="ogSendStatus"></span>';
+      draftsWrap.parentElement.insertBefore(bar, draftsWrap);
+      document.getElementById("ogSendAllPrimary").addEventListener("click", runAnimatedSendAll);
+    }
+
+    const cards = getPendingCards();
+    cards.forEach(ensureAutoSave);
+
+    const btn = document.getElementById("ogSendAllPrimary");
+    if (btn && !btn.dataset.sending) {
+      if (cards.length > 0) {
+        bar.style.display = "flex";
+        btn.style.display = "inline-flex";
+        btn.disabled = false;
+        btn.textContent = "🚀 Send All (" + cards.length + ")";
+      } else {
+        btn.style.display = "none";
+      }
+    }
+  }
+
+  async function runAnimatedSendAll() {
+    const btn = document.getElementById("ogSendAllPrimary");
+    const status = document.getElementById("ogSendStatus");
+    const cards = getPendingCards();
+    if (!cards.length) return;
+
+    btn.dataset.sending = "1";
+    btn.disabled = true;
+    let sent = 0;
+    let failed = 0;
+
+    for (let i = 0; i < cards.length; i++) {
+      const card = cards[i];
+      const info = getCardFields(card);
+      status.textContent = "Sending " + (i + 1) + "/" + cards.length + (info.email ? " → " + info.email : "") + "...";
+      card.classList.add("og-card-sending");
+
+      let ok = false;
+      let errMsg = "";
+      try {
+        // Prefer single-draft endpoint if available
+        const resp = await fetch("/api/research/draft/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: Number(info.id) || info.id,
+            subject: info.subjectEl ? info.subjectEl.value : "",
+            body: info.bodyEl ? info.bodyEl.value : ""
+          })
+        });
+        if (resp.status === 404) {
+          // Fallback: save edits + click existing Send Now button if present
+          const sendOne = card.querySelector(".rsSendOneBtn");
+          if (sendOne) {
+            sendOne.click();
+            await new Promise(function(r) { setTimeout(r, 1200); });
+            ok = true;
+          } else {
+            errMsg = "Single-send endpoint unavailable";
+          }
+        } else {
+          const data = await resp.json().catch(function() { return {}; });
+          ok = !!(resp.ok && data.ok);
+          errMsg = data.error || ("HTTP " + resp.status);
+        }
+      } catch (e) {
+        errMsg = e.message || "Network error";
+      }
+
+      card.classList.remove("og-card-sending");
+
+      if (ok) {
+        sent++;
+        card.classList.add("og-card-fadeout");
+        setTimeout(function() { if (card.parentNode) card.parentNode.removeChild(card); }, 450);
+        await new Promise(function(r) { setTimeout(r, 420); });
+      } else {
+        failed++;
+        let errEl = card.querySelector(".og-card-err");
+        if (!errEl) {
+          errEl = document.createElement("div");
+          errEl.className = "og-card-err";
+          card.appendChild(errEl);
+        }
+        errEl.textContent = "Send failed: " + errMsg;
+      }
+    }
+
+    delete btn.dataset.sending;
+    status.textContent = failed === 0
+      ? "✅ Sent " + sent + "/" + cards.length + " personalized emails!"
+      : "Sent " + sent + "/" + cards.length + " · Failed: " + failed;
+
+    setTimeout(function() {
+      if (typeof loadResearchDrafts === "function") loadResearchDrafts();
+      ensureSendAllBar();
+    }, 650);
+  }
+
+  // Keep button count & auto-save listeners synced when Draft Queue re-renders
+  setInterval(ensureSendAllBar, 700);
+})();
+</script>
+<!-- OPENGMT_V121_END -->
+
 </body>
 </html>
