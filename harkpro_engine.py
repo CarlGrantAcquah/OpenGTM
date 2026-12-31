@@ -202,7 +202,7 @@ def _detect_latest_date(text):
 def suggest_icps(vault, llm_fn, extract_json_fn):
     offer_url = (vault.get("offer_url") or "").strip()
     site_snippet = ""
-    if offer_url:
+    if offer_url and not (vault.get("offer_summary") and vault.get("proof_points")):
         info = inspect_site(offer_url)
         if info.get("ok"):
             site_snippet = f"SITE TITLE: {info.get('title')}\nSITE DESC: {info.get('description')}\nEXCERPT: {info.get('text_excerpt','')[:900]}"

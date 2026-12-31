@@ -380,7 +380,7 @@
       </div>
 
       <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0">3. Draft Queue (<span id="rsCount">0</span>)</h3><div id="rsFilterBar" style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="rsFiltBtn" data-f="all" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(124,92,255,.5);background:#7c5cff;color:#fff;font-size:11px;font-weight:700;cursor:pointer">All</button><button type="button" class="rsFiltBtn" data-f="pending" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(148,163,184,.25);background:transparent;color:#cbd5e1;font-size:11px;font-weight:600;cursor:pointer">Pending</button><button type="button" class="rsFiltBtn" data-f="sent" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(148,163,184,.25);background:transparent;color:#cbd5e1;font-size:11px;font-weight:600;cursor:pointer">Sent</button><button type="button" class="rsFiltBtn" data-f="skipped" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(148,163,184,.25);background:transparent;color:#cbd5e1;font-size:11px;font-weight:600;cursor:pointer">Skipped</button></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0">3. Draft Queue (<span id="rsCount">0</span>)</h3><div id="rsFilterBar" style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="rsFiltBtn" data-f="all" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(148,163,184,.25);background:transparent;color:#cbd5e1;font-size:11px;font-weight:600;cursor:pointer">All</button><button type="button" class="rsFiltBtn" data-f="pending" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(124,92,255,.5);background:#7c5cff;color:#fff;font-size:11px;font-weight:700;cursor:pointer">Pending</button><button type="button" class="rsFiltBtn" data-f="sent" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(148,163,184,.25);background:transparent;color:#cbd5e1;font-size:11px;font-weight:600;cursor:pointer">Sent</button><button type="button" class="rsFiltBtn" data-f="skipped" style="padding:4px 10px;border-radius:999px;border:1px solid rgba(148,163,184,.25);background:transparent;color:#cbd5e1;font-size:11px;font-weight:600;cursor:pointer">Skipped</button></div></div>
         <div id="rsDraftsList" style="display:flex;flex-direction:column;gap:12px">
           <div style="color:var(--muted);font-size:13px">No drafts yet. Save your Vault above and click Research &amp; Draft.</div>
         </div>
@@ -944,7 +944,7 @@ async function runReplyPipeline(){
   async function loadResearchDrafts(){
     const data = await rsApi('/api/research/drafts');
     const allRows = data.drafts || [];
-    const curF = window._rsFilter || 'all';
+    const curF = window._rsFilter || 'pending';
     const rows = curF === 'all' ? allRows : allRows.filter(x => x.status === curF);
     document.getElementById('rsCount').textContent = rows.length;
     const pendCnt = allRows.filter(x => x.status === 'pending').length;
@@ -959,6 +959,7 @@ async function runReplyPipeline(){
       return;
     }
     list.innerHTML = rows.map(d => {
+      const isSent = d.status === 'sent';
       let kws = []; let comps = [];
       try{ kws = JSON.parse(d.keywords_json || '[]'); }catch(e){}
       try{ comps = JSON.parse(d.competitors_json || '[]'); }catch(e){}
@@ -976,10 +977,10 @@ async function runReplyPipeline(){
         + '<input class="rsSubj" value="'+esc(d.subject)+'" style="width:100%;margin-bottom:6px" />'
         + '<textarea class="rsBody" rows="7" style="width:100%;font-family:inherit">'+esc(d.body)+'</textarea>'
         + '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">'
-        + '<button class="rsSaveBtn" style="padding:6px 10px;border-radius:6px;background:rgba(148,163,184,.16);color:#e2e8f0;border:0;cursor:pointer">Save</button>'
-        + '<button class="rsApproveBtn" style="padding:6px 10px;border-radius:6px;background:#2563eb;color:#fff;border:0;cursor:pointer;font-weight:600">Approve</button>'
-        + '<button class="rsSkipBtn" style="padding:6px 10px;border-radius:6px;background:rgba(107,114,128,.3);color:#e2e8f0;border:0;cursor:pointer">Skip</button>'
-        + '<button class="rsSendOneBtn" style="padding:6px 10px;border-radius:6px;background:#16a34a;color:#fff;border:0;cursor:pointer;font-weight:600">Send Now</button>'
+        + (isSent ? '' : '<button class="rsSaveBtn" style="padding:6px 10px;border-radius:6px;background:rgba(148,163,184,.16);color:#e2e8f0;border:0;cursor:pointer">Save</button>')
+        + (isSent ? '' : '<button class="rsApproveBtn" style="padding:6px 10px;border-radius:6px;background:#2563eb;color:#fff;border:0;cursor:pointer;font-weight:600">Approve</button>')
+        + (isSent ? '' : '<button class="rsSkipBtn" style="padding:6px 10px;border-radius:6px;background:rgba(107,114,128,.3);color:#e2e8f0;border:0;cursor:pointer">Skip</button>')
+        + (isSent ? '' : '<button class="rsSendOneBtn" style="padding:6px 10px;border-radius:6px;background:#16a34a;color:#fff;border:0;cursor:pointer;font-weight:600">Send Now</button>')
         + '<button class="rsDelBtn" style="padding:6px 10px;border-radius:6px;background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.35);cursor:pointer;margin-left:auto">Delete</button>'
         + '</div></div>';
     }).join('');
