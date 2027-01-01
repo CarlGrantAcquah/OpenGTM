@@ -1740,6 +1740,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     isSendingBatch = false;
     status.dataset.done = "1";
+    if (sent > 0) { window.dispatchEvent(new CustomEvent("og-batch-sent", { detail: { sent: sent } })); }
     status.textContent = failed === 0
       ? "✅ Sent " + sent + "/" + cards.length + " personalized email" + (sent === 1 ? "" : "s") + "!"
       : "Sent " + sent + "/" + cards.length + " · Failed: " + failed;
@@ -1755,6 +1756,101 @@ document.addEventListener('DOMContentLoaded', () => {
 })();
 </script>
 <!-- OPENGMT_V121_END -->
+
+<!-- OPENGMT_V123_RESET_START -->
+<script>
+(function() {
+  let batchSentCount = 0;
+  let resetNote = null;
+
+  function findLaunchBtn() {
+    const btns = Array.from(document.querySelectorAll("button"));
+    return btns.find(function(b) {
+      const t = (b.textContent || "").trim();
+      return t.indexOf("Launch Campaign") !== -1 || t.indexOf("Start New Run") !== -1;
+    }) || null;
+  }
+
+  function showResetState(count) {
+    batchSentCount = count || batchSentCount || 1;
+    const btn = findLaunchBtn();
+    if (!btn) return;
+    if (!btn.dataset.ogOrigText) {
+      btn.dataset.ogOrigText = btn.textContent;
+      btn.dataset.ogOrigBg = btn.style.background || "";
+    }
+    btn.textContent = "↻ Start New Run";
+    btn.style.background = "linear-gradient(135deg, #2563eb, #4f46e5)";
+    btn.dataset.ogResetMode = "1";
+
+    if (!resetNote && btn.parentElement) {
+      resetNote = document.createElement("span");
+      resetNote.id = "ogResetNote";
+      resetNote.style.cssText = "margin-left:10px;font-size:12.5px;color:#86efac;font-weight:600;";
+      btn.parentElement.appendChild(resetNote);
+    }
+    if (resetNote) {
+      resetNote.textContent = "✅ Sent " + batchSentCount + " — click Start New Run to clear old results.";
+      resetNote.style.display = "inline";
+    }
+  }
+
+  function clearTempRunOutput() {
+    // Clear ONLY temporary run output (never touches Vault, URL, ICP, pricing, signature, or attachments!)
+    const manual = document.getElementById("rsManual");
+    if (manual) manual.value = "";
+    const genLog = document.getElementById("rsGenLog");
+    if (genLog) { genLog.textContent = ""; genLog.style.display = "none"; }
+    const genMsg = document.getElementById("rsGenMsg");
+    if (genMsg) genMsg.textContent = "";
+
+    // Clear Auto-GTM discovered companies table & pipeline log if present
+    ["discoveredBody", "leadsPreviewBody", "pipelineLog", "autoLog", "runLog"].forEach(function(id) {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = "";
+    });
+    // Also clear any tables inside the Auto-GTM discovery section showing old domains
+    document.querySelectorAll("table tbody").forEach(function(tb) {
+      if (tb.closest && (tb.closest("#autoView") || tb.closest("#view-auto") || tb.closest(".auto-results"))) {
+        tb.innerHTML = "";
+      }
+    });
+
+    // Reset button back to original Launch Campaign state
+    const btn = findLaunchBtn();
+    if (btn) {
+      if (btn.dataset.ogOrigText) btn.textContent = btn.dataset.ogOrigText;
+      btn.style.background = btn.dataset.ogOrigBg || "";
+      delete btn.dataset.ogResetMode;
+    }
+    if (resetNote) resetNote.style.display = "none";
+    batchSentCount = 0;
+
+    // Brief subtle confirmation next to Launch button if parent exists
+    const note = document.getElementById("ogResetNote");
+    if (note) {
+      note.textContent = "Ready for a fresh run.";
+      note.style.display = "inline";
+      setTimeout(function() { if (!batchSentCount && note) note.style.display = "none"; }, 2200);
+    }
+  }
+
+  window.addEventListener("og-batch-sent", function(e) {
+    showResetState((e.detail && e.detail.sent) || 1);
+  });
+
+  // Intercept click ONLY when button is in Start New Run mode
+  document.addEventListener("click", function(e) {
+    const btn = e.target && e.target.closest ? e.target.closest("button") : null;
+    if (btn && btn.dataset && btn.dataset.ogResetMode === "1") {
+      e.preventDefault();
+      e.stopPropagation();
+      clearTempRunOutput();
+    }
+  }, true);
+})();
+</script>
+<!-- OPENGMT_V123_RESET_END -->
 
 </body>
 </html>
