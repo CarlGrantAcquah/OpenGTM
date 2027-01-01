@@ -1010,11 +1010,36 @@ class H(BaseHTTPRequestHandler):
                     targets.append({"email": em, "company": comp, "domain": dom})
                     if len(targets) >= limit * 5:
                         break
+            def _norm_dom(val):
+                s = (val or "").strip().lower()
+                if "@" in s:
+                    s = s.split("@", 1)[1]
+                for pref in ("https://", "http://"):
+                    if s.startswith(pref):
+                        s = s[len(pref):]
+                s = s.split("/", 1)[0].split("?", 1)[0].strip()
+                return s[4:] if s.startswith("www.") else s
+
+            with db() as c:
+                _seen_domains = set()
+                for _r in c.execute("SELECT domain, to_email FROM research_drafts WHERE user_id=? AND status IN ('pending','approved','sent')", (uid,)).fetchall():
+                    _d = _norm_dom(_r["domain"] or _r["to_email"])
+                    if _d:
+                        _seen_domains.add(_d)
+                for _r in c.execute("SELECT to_email FROM sends WHERE user_id=?", (uid,)).fetchall():
+                    _d = _norm_dom(_r["to_email"])
+                    if _d:
+                        _seen_domains.add(_d)
+
             created = []
             skipped = []
             for t in targets:
                 if len(created) >= limit:
                     break
+                _td = _norm_dom(t.get("domain") or t.get("email"))
+                if _td and _td in _seen_domains:
+                    skipped.append({"domain": t["domain"], "reason": "already_contacted_domain"})
+                    continue
                 site = _hp.inspect_site(t["domain"])
                 if not site.get("ok"):
                     skipped.append({"domain": t["domain"], "reason": site.get("error", "unreachable")})
@@ -1029,13 +1054,13 @@ class H(BaseHTTPRequestHandler):
                 kw = _hp.research_keywords_and_competitors(site, niche, serper_keys)
                 prompt = _hp.build_draft_prompt(t["company"], t["email"], vault, site, kw)
                 parsed = None
-                for _attempt in range(3):
+                for _attempt in range(4):
                     raw = llm_text(prompt)
                     if raw:
                         parsed = _hp.parse_draft_json(raw, f"Quick idea for {t['company']}")
                         if parsed and parsed.get("body"):
                             break
-                    time.sleep(2)
+                    time.sleep(10 * (_attempt + 1))
                 if not parsed:
                     skipped.append({"domain": t["domain"], "reason": "llm_timeout"})
                     continue
@@ -1063,8 +1088,10 @@ class H(BaseHTTPRequestHandler):
                         c.execute("INSERT INTO sends(user_id, to_email, subject, channel, status) VALUES(?,?,?,?,?)",
                                   (uid, t["email"], (parsed.get("subject") or "").strip(), ch, "sent" if ch == "smtp" else "queued"))
                         c.execute("UPDATE research_drafts SET sent_at=CURRENT_TIMESTAMP WHERE id=?", (new_id,))
+                if _td:
+                    _seen_domains.add(_td)
                 created.append({"id": new_id, "email": t["email"], "domain": site.get("domain", t["domain"]), "subject": (parsed.get("subject") or "").strip(), "auto_sent": bool(d.get("auto_send"))})
-                time.sleep(1.5)
+                time.sleep(8.0)
             return self.send_json(200, {"created": len(created), "skipped": len(skipped), "created_items": created, "skipped_items": skipped})
         if p == "/api/research/draft/delete":
             uid = self.need_user()
