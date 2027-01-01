@@ -351,8 +351,8 @@ def llm_text(prompt):
 
     if GROQ_KEY:
         models = [os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b"),
-                  "openai/gpt-oss-120b", "openai/gpt-oss-20b",
-                  "qwen/qwen3-8b", "allam-2-7b"]
+                  "openai/gpt-oss-20b", "openai/gpt-oss-120b",
+                  "allam-2-7b"]
         seen = set()
         candidate_models = [m for m in models if not (m in seen or seen.add(m))]
         for model in candidate_models:
@@ -1054,13 +1054,13 @@ class H(BaseHTTPRequestHandler):
                 kw = _hp.research_keywords_and_competitors(site, niche, serper_keys)
                 prompt = _hp.build_draft_prompt(t["company"], t["email"], vault, site, kw)
                 parsed = None
-                for _attempt in range(4):
+                for _attempt in range(2):
                     raw = llm_text(prompt)
                     if raw:
                         parsed = _hp.parse_draft_json(raw, f"Quick idea for {t['company']}")
                         if parsed and parsed.get("body"):
                             break
-                    time.sleep(10 * (_attempt + 1))
+                    time.sleep(5)
                 if not parsed:
                     skipped.append({"domain": t["domain"], "reason": "llm_timeout"})
                     continue
@@ -1091,7 +1091,7 @@ class H(BaseHTTPRequestHandler):
                 if _td:
                     _seen_domains.add(_td)
                 created.append({"id": new_id, "email": t["email"], "domain": site.get("domain", t["domain"]), "subject": (parsed.get("subject") or "").strip(), "auto_sent": bool(d.get("auto_send"))})
-                time.sleep(8.0)
+                time.sleep(2.0)
             return self.send_json(200, {"created": len(created), "skipped": len(skipped), "created_items": created, "skipped_items": skipped})
         if p == "/api/research/draft/delete":
             uid = self.need_user()
