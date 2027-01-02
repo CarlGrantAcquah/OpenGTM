@@ -1852,5 +1852,19 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 <!-- OPENGMT_V123_RESET_END -->
 
+
+<script>
+/* OG_FORCE_NEW_RUN_RELOAD */
+document.addEventListener("click", function (e) {
+  var btn = e.target && e.target.closest("button");
+  if (!btn) return;
+  var label = (btn.textContent || "").trim();
+  if (label.indexOf("Start New Run") !== -1) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    window.location.reload();
+  }
+}, true);
+</script>
 </body>
 </html>
